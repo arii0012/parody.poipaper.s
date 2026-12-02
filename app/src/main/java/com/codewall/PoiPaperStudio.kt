@@ -369,9 +369,10 @@ fun PoiPaperStudio(prefs:Prefs,onApplyWallpaper:()->Unit,onStopWallpaper:()->Uni
     StudioCard {
         Text("3D Model Viewer",color=StudioText,fontSize=17.sp,fontWeight=FontWeight.Bold)
         Text("Настоящий mesh-рендер из ModelRenderer · вращение и освещение в реальном времени",color=StudioMuted,fontSize=10.sp)
-        Canvas(Modifier.fillMaxWidth().height(220.dp).clip(RoundedCornerShape(18.dp)).background(Color(0xFF0D1423))) {
+        Canvas(Modifier.fillMaxWidth().height(220.dp).clip(RoundedCornerShape(18.dp)).background(Color(0xFF0D1423)).pointerInput(model){detectDragGestures{change,dragAmount->model.swipe(dragAmount.x,dragAmount.y)}}) {
             drawIntoCanvas { canvas -> model.draw(canvas.nativeCanvas,size.width,size.height,time,.52f) }
         }
+        Text("Проводи пальцем по модели, чтобы вращать её с инерцией.",color=StudioMuted,fontSize=10.sp)
         Text("Стиль модели",color=StudioMuted,fontSize=11.sp)
         val styles=listOf("Объём","Каркас","Голограмма","X-Ray","Стекло","Глина","Пиксели","Точки")
         Column(verticalArrangement=Arrangement.spacedBy(5.dp)) {
