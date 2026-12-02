@@ -36,6 +36,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.*
 import kotlin.math.*
+import kotlinx.coroutines.withContext
 
 private val StudioBg = Color(0xFF080B12)
 private val StudioPanel = Color(0xCC151B29)
@@ -375,7 +376,7 @@ fun PoiPaperStudio(prefs:Prefs,onApplyWallpaper:()->Unit,onStopWallpaper:()->Uni
         Text("3D Model Viewer",color=StudioText,fontSize=17.sp,fontWeight=FontWeight.Bold)
         Text("Настоящий mesh-рендер из ModelRenderer · вращение и освещение в реальном времени",color=StudioMuted,fontSize=10.sp)
         Box(Modifier.fillMaxWidth().height(220.dp).clip(RoundedCornerShape(18.dp)).background(Color(0xFF0D1423)),contentAlignment=Alignment.Center) {
-            Canvas(Modifier.matchParentSize().pointerInput(model){detectDragGestures{_,dragAmount->if(modelReady)model.swipe(dragAmount.x,dragAmount.y)}}) {
+            Canvas(Modifier.matchParentSize().pointerInput(model,modelReady){detectDragGestures{_,dragAmount->if(modelReady)model.swipe(dragAmount.x,dragAmount.y)}}) {
                 if(modelReady) drawIntoCanvas { canvas -> model.draw(canvas.nativeCanvas,size.width,size.height,time,.52f) }
             }
             if(!modelReady) CircularProgressIndicator(color=StudioAccent,strokeWidth=2.dp)
