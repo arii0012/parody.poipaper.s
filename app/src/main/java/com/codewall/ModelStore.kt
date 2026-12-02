@@ -53,27 +53,9 @@ object ModelStore {
         return try {
             val displayName = ctx.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
                 if (cursor.moveToFirst()) cursor.getString(0) else null
-            } ?: "Imported model"
+            } ?: "model"
             val extension = displayName.substringAfterLast('.', "").lowercase()
-            if (extension == "obj") {
-                val input = ctx.contentResolver.openInputStream(uri) ?: return null
-                val bytes = ByteArrayOutputStream()
-                input.use { source ->
-                    val buffer = ByteArray(8192)
-                    var total = 0L
-                    while (true) {
-                        val count = source.read(buffer)
-                        if (count < 0) break
-                        total += count
-                        require(total <= 24L * 1024L * 1024L) { "OBJ file is too large" }
-                        bytes.write(buffer, 0, count)
-                    }
-                }
-                val mesh = ObjImporter.parse(bytes.toString(Charsets.UTF_8.name())) ?: return null
-                val name = displayName.substringBeforeLast('.').take(24).ifBlank { "Imported OBJ" }
-                val id = save(ctx, name, mesh)
-                Pair(id, name)
-            } else if (extension == "pm3") {
+            if (extension == "pm3") {
                 val target = File.createTempFile("poipaper-import-", ".pm3", dir(ctx))
                 try {
                     val input = ctx.contentResolver.openInputStream(uri) ?: run { target.delete(); return null }
@@ -85,20 +67,39 @@ object ModelStore {
                                 val count = source.read(buffer)
                                 if (count < 0) break
                                 total += count
-                                require(total <= 24L * 1024L * 1024L) { "PM3 file is too large" }
+                                require(total <= 12L * 1024L * 1024L) { "PM3 file is too large" }
                                 output.write(buffer, 0, count)
                             }
                         }
                     }
                     val model = read(target, true) ?: throw IllegalArgumentException("Invalid PM3 model")
-                    val saved = save(ctx, model.first, model.second ?: throw IllegalArgumentException("Empty PM3 model"))
+                    val mesh = model.second ?: throw IllegalArgumentException("Empty PM3 model")
+                    val id = save(ctx, model.first, mesh)
                     target.delete()
-                    Pair(saved, model.first)
+                    Pair(id, model.first)
                 } catch (e: Exception) {
                     target.delete()
                     throw e
                 }
-            } else null
+            } else {
+                val input = ctx.contentResolver.openInputStream(uri) ?: return null
+                val bytes = ByteArrayOutputStream()
+                input.use { source ->
+                    val buffer = ByteArray(8192)
+                    var total = 0L
+                    while (true) {
+                        val count = source.read(buffer)
+                        if (count < 0) break
+                        total += count
+                        require(total <= ModelLoader.MAX_BYTES) { "Model file is too large" }
+                        bytes.write(buffer, 0, count)
+                    }
+                }
+                val imported = ModelLoader.importBytes(displayName, bytes.toByteArray()) { }
+                val mesh = imported.mesh ?: throw IllegalArgumentException("The selected file is not a 3D mesh")
+                val id = save(ctx, imported.title, mesh)
+                Pair(id, imported.title)
+            }
         } catch (_: Exception) {
             null
         }
