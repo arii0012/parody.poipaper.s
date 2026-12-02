@@ -1,8 +1,9 @@
-name: Import curly-robot
+name: Import curly-robot into PoiPaper
 on:
   push:
     paths:
       - ".github/workflows/import-source.yml"
+  workflow_dispatch:
 permissions:
   contents: write
 jobs:
