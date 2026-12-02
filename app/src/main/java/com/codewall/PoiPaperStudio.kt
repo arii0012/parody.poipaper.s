@@ -130,14 +130,15 @@ fun PoiPaperStudio(prefs:Prefs,onApplyWallpaper:()->Unit,onStopWallpaper:()->Uni
                 Box(Modifier.size(42.dp).clip(CircleShape).background(Color.White.copy(.1f)).clickable(onClick=onToggle),contentAlignment=Alignment.Center){Text(if(expanded)"‹" else "☰",color=StudioText,fontSize=iconSize.sp)}
                 if(expanded){Spacer(Modifier.width(8.dp));Text("POIPAPER STUDIO",color=StudioText,fontSize=10.sp,fontWeight=FontWeight.Bold)}
             }
-            if(horizontal) Row(Modifier.horizontalScroll(rememberScrollState())){items.forEachIndexed{i,s->StudioDockItem(s,i==selected,true,iconSize){onSelect(i)}}}
+            if(horizontal) Row(Modifier.horizontalScroll(rememberScrollState())){items.forEachIndexed{i,s->StudioDockItem(s,i==selected,true,iconSize,horizontal=true){onSelect(i)}}}
             else items.forEachIndexed{i,s->StudioDockItem(s,i==selected,expanded,iconSize){onSelect(i)}}
         }
     }
 }
-@Composable private fun StudioDockItem(item:StudioNav,active:Boolean,expanded:Boolean,size:Float,onClick:()->Unit) {
+@Composable private fun StudioDockItem(item:StudioNav,active:Boolean,expanded:Boolean,size:Float,horizontal:Boolean=false,onClick:()->Unit) {
     val a by animateFloatAsState(if(active)1f else 0f,spring(dampingRatio=.72f,stiffness=380f),label="dock-active")
-    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Color.White.copy(.11f*a)).clickable(onClick=onClick).padding(horizontal=10.dp,vertical=11.dp),verticalAlignment=Alignment.CenterVertically) {
+    val itemWidth=if(horizontal) Modifier.widthIn(min=52.dp,max=120.dp) else Modifier.fillMaxWidth()
+    Row(itemWidth.clip(RoundedCornerShape(16.dp)).background(Color.White.copy(.11f*a)).clickable(onClick=onClick).padding(horizontal=10.dp,vertical=11.dp),verticalAlignment=Alignment.CenterVertically) {
         Text(item.icon,color=if(active)Color.White else StudioMuted,fontSize=size.sp)
         if(expanded){Spacer(Modifier.width(10.dp));Text(item.title,color=if(active)StudioText else StudioMuted,fontSize=11.sp,maxLines=1,overflow=TextOverflow.Ellipsis,modifier=Modifier.weight(1f));if(item.badge.isNotEmpty())Text(item.badge,color=StudioAccent,fontSize=9.sp)}
     }
