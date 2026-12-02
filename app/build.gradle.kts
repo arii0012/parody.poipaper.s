@@ -40,4 +40,5 @@ dependencies {
     implementation("androidx.compose.animation:animation:1.6.8")
     implementation("androidx.compose.material3:material3:1.2.1")
     implementation("androidx.compose.runtime:runtime-saveable:1.6.8")
+    implementation("androidx.lifecycle:lifecycle-runtime-compose:2.8.2")
 }
