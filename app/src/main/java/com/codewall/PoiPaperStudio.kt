@@ -290,8 +290,8 @@ fun PoiPaperStudio(prefs:Prefs,onApplyWallpaper:()->Unit,onStopWallpaper:()->Uni
         Box(Modifier.fillMaxWidth().height(400.dp),contentAlignment=Alignment.Center) {
             Box(
                 Modifier
-                    .height(350.dp)
-                    .width(184.dp)
+                    .height(320.dp)
+                    .width(168.dp)
                     .graphicsLayer {
                         rotationX=smoothX
                         rotationY=smoothY
