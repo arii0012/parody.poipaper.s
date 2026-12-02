@@ -631,7 +631,7 @@ fun PoiPaperStudio(prefs:Prefs,onApplyWallpaper:()->Unit,onStopWallpaper:()->Uni
         }
         Text("Стиль перехода при разблокировке",color=StudioMuted,fontSize=11.sp)
         Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(5.dp)) {
-            listOf("Растворение","Морфинг","Сдвиг","Вспышка").forEachIndexed { i,name ->
+            listOf("Растворение","Морфинг частиц","Сдвиг","Вспышка","Матрица").forEachIndexed { i,name ->
                 FilterChip(style==i,{style=i;prefs.pairStyle=i},{Text(name,fontSize=10.sp)})
             }
         }
