@@ -39,7 +39,7 @@ private val StudioAccent = Color(0xFF9B8CFF)
 private data class StudioNav(val title:String,val icon:String,val badge:String="")
 
 @Composable
-fun PoiPaperStudio(prefs:Prefs,onApplyWallpaper:()->Unit,onOpenBrush:()->Unit,onOpenLayout:()->Unit) {
+fun PoiPaperStudio(prefs:Prefs,onApplyWallpaper:()->Unit,onStopWallpaper:()->Unit,onOpenBrush:()->Unit,onOpenLayout:()->Unit) {
     val nav=remember { listOf(StudioNav("Холст и Сцена","◈"),StudioNav("Персонажи","✧","23"),StudioNav("100+ Фигур и Пачки","◇","100+"),StudioNav("Фото и Стили","▧"),StudioNav("Шейдеры и Частицы","⌁"),StudioNav("Парные обои 2.0","∞"),StudioNav("3D-Предпросмотр","▣"),StudioNav("Виджеты и UI","⚙")) }
     var page by rememberSaveable { mutableIntStateOf(0) }
     var expanded by rememberSaveable { mutableStateOf(false) }
@@ -80,7 +80,7 @@ fun PoiPaperStudio(prefs:Prefs,onApplyWallpaper:()->Unit,onOpenBrush:()->Unit,on
                     Text(nav[page].title,color=StudioText,fontSize=24.sp,fontWeight=FontWeight.Bold)
                     Text("PoiPaper 5.0 · Ultimate Studio",color=StudioMuted,fontSize=12.sp)
                 }
-                Button(onClick={running=!running;haptic.performHapticFeedback(HapticFeedbackType.LongPress);if(running)onApplyWallpaper()},shape=RoundedCornerShape(15.dp),colors=ButtonDefaults.buttonColors(containerColor=color.copy(.24f))) {
+                Button(onClick={haptic.performHapticFeedback(HapticFeedbackType.LongPress);if(running){onStopWallpaper();running=false}else{onApplyWallpaper();running=true}},shape=RoundedCornerShape(15.dp),colors=ButtonDefaults.buttonColors(containerColor=color.copy(.24f))) {
                     Text(if(running)"Остановить" else "Запустить обои",color=StudioText,fontSize=11.sp)
                 }
             }
