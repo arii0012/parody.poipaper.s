@@ -27,15 +27,15 @@ jobs:
           gradle-version: "8.9"
 
       - name: Build Debug and Release
-        run: gradle --no-daemon clean assembleDebug assembleRelease
+        run: gradle --no-daemon clean assembleDebug assembleRelease copyDebugPoiPaperApk copyReleasePoiPaperApk
 
       - name: Validate and prepare APK artifacts
         shell: bash
         run: |
           set -euo pipefail
           mkdir -p dist/debug dist/release
-          DEBUG_APK="$(find app/build/outputs/apk/debug -type f -name '*.apk' -print -quit)"
-          RELEASE_APK="$(find app/build/outputs/apk/release -type f -name '*.apk' -print -quit)"
+          DEBUG_APK="app/build/outputs/poipaper/debug/poipaper.apk"
+          RELEASE_APK="app/build/outputs/poipaper/release/poipaper.apk"
           test -n "$DEBUG_APK"
           test -n "$RELEASE_APK"
           test -s "$DEBUG_APK"
