@@ -32,37 +32,56 @@ const val MAX_TRIS_INPUT = 700000
 
 object ObjParser {
     fun parse(data: ByteArray): Mesh {
-        val v = FloatList(); val t = IntList()
-        val br = BufferedReader(InputStreamReader(ByteArrayInputStream(data), Charsets.UTF_8))
-        val poly = IntArray(64)
-        var line = br.readLine()
-        while (line != null) {
-            val s = line.trim()
-            if (s.startsWith("v ")) {
-                val st = StringTokenizer(s.substring(2))
-                if (st.countTokens() >= 3) {
-                    val x = st.nextToken().toFloatOrNull() ?: 0f
-                    val y = st.nextToken().toFloatOrNull() ?: 0f
-                    val z = st.nextToken().toFloatOrNull() ?: 0f
-                    v.add3(x, y, z)
+        val vertices = FloatList()
+        val triangles = IntList()
+        val reader = BufferedReader(InputStreamReader(ByteArrayInputStream(data), Charsets.UTF_8))
+        var lineNumber = 0
+
+        while (true) {
+            val rawLine = reader.readLine() ?: break
+            lineNumber++
+            val line = rawLine.substringBefore('#').trim()
+            if (line.isEmpty()) continue
+
+            when {
+                line.startsWith("v ") || line.startsWith("v\\t") -> {
+                    val values = line.substring(1).trim().split(Regex("\\s+"))
+                    if (values.size < 3) throw ModelException("В .obj повреждена вершина (строка $lineNumber).")
+                    val x = values[0].toFloatOrNull()
+                    val y = values[1].toFloatOrNull()
+                    val z = values[2].toFloatOrNull()
+                    if (x == null || y == null || z == null || !x.isFinite() || !y.isFinite() || !z.isFinite())
+                        throw ModelException("В .obj найдены некорректные координаты (строка $lineNumber).")
+                    if (vertices.n / 3 >= 2_100_000)
+                        throw ModelException("В .obj слишком много вершин (больше 2,1 млн).")
+                    vertices.add3(x, y, z)
                 }
-            } else if (s.startsWith("f ")) {
-                val st = StringTokenizer(s.substring(2))
-                val vcNow = v.n / 3
-                var n = 0
-                while (st.hasMoreTokens() && n < 64) {
-                    val tok = st.nextToken()
-                    val slash = tok.indexOf('/')
-                    val raw = (if (slash >= 0) tok.substring(0, slash) else tok).toIntOrNull() ?: continue
-                    poly[n++] = if (raw < 0) vcNow + raw else raw - 1
+
+                line.startsWith("f ") || line.startsWith("f\\t") -> {
+                    val tokens = line.substring(1).trim().split(Regex("\\s+"))
+                    if (tokens.size < 3) throw ModelException("В .obj найдена грань без трёх вершин (строка $lineNumber).")
+                    if (tokens.size > 4096) throw ModelException("В .obj найдена слишком большая грань (строка $lineNumber).")
+                    val vertexCount = vertices.n / 3
+                    val face = IntArray(tokens.size)
+                    for (i in tokens.indices) {
+                        val rawIndex = tokens[i].substringBefore('/').toIntOrNull()
+                            ?: throw ModelException("В .obj найден неверный индекс вершины (строка $lineNumber).")
+                        if (rawIndex == 0) throw ModelException("В .obj индекс вершины не может быть равен нулю (строка $lineNumber).")
+                        val index = if (rawIndex < 0) vertexCount + rawIndex else rawIndex - 1
+                        if (index !in 0 until vertexCount)
+                            throw ModelException("В .obj ссылка на отсутствующую вершину (строка $lineNumber).")
+                        face[i] = index
+                    }
+                    val added = (face.size - 2).toLong()
+                    if (triangles.n / 3L + added > MAX_TRIS_INPUT)
+                        throw ModelException("Слишком тяжёлая модель (больше 700 тысяч треугольников). Упрости её в Blender модификатором Decimate.")
+                    for (i in 1 until face.size - 1) triangles.add3(face[0], face[i], face[i + 1])
                 }
-                for (i in 1 until n - 1) t.add3(poly[0], poly[i], poly[i + 1])
-                if (t.n / 3 > MAX_TRIS_INPUT) throw ModelException("Слишком тяжёлая модель (больше 700 тысяч треугольников). Упрости её в Blender модификатором Decimate.")
             }
-            line = br.readLine()
         }
-        if (v.n < 9 || t.n == 0) throw ModelException("В .obj не нашлось вершин и граней.")
-        return Mesh(v.toArray(), t.toArray())
+
+        if (vertices.n < 9 || triangles.n == 0) throw ModelException("В .obj не нашлось вершин и граней.")
+        return Mesh(vertices.toArray(), triangles.toArray())
     }
 }
 
