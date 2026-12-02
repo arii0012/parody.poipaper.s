@@ -94,4 +94,31 @@ class MeshRegressionTest {
 
         assertTrue(mesh.isClosed())
     }
+
+    @Test
+    fun objParserTriangulatesPolygonsAndSupportsNegativeIndices() {
+        val source = """
+            v 0 0 0
+            v 1 0 0
+            v 1 1 0
+            v 0 1 0
+            f -4 -3 -2 -1
+        """.trimIndent()
+        val mesh = ObjParser.parse(source.toByteArray(Charsets.UTF_8))
+
+        assertEquals(2, mesh.triCount)
+        assertTrue(mesh.t.all { it in 0 until mesh.vertCount })
+    }
+
+    @Test(expected = ModelException::class)
+    fun objParserRejectsOutOfRangeFaceIndices() {
+        val source = "v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 4"
+        ObjParser.parse(source.toByteArray(Charsets.UTF_8))
+    }
+
+    @Test(expected = ModelException::class)
+    fun objParserRejectsNonFiniteVertexCoordinates() {
+        val source = "v NaN 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3"
+        ObjParser.parse(source.toByteArray(Charsets.UTF_8))
+    }
 }
