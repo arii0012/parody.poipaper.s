@@ -247,7 +247,7 @@ fun PoiPaperStudio(prefs:Prefs,onApplyWallpaper:()->Unit,onStopWallpaper:()->Uni
                 Text("Глубина и масштаб",color=StudioAccent,fontSize=12.sp)
                 StudioValue("Глубина сцены",depth,{depth=it;prefs.depth=it},color)
                 StudioValue("Масштаб объектов",scale/2f,{scale=it*2f;prefs.scale=scale},color)
-                Row(verticalAlignment=Alignment.CenterVertically){Text("Свечение Bloom",color=StudioMuted,fontSize=11.sp);Spacer(Modifier.weight(1f));Switch(prefs.glow,{prefs.glow=it})}
+                Row(verticalAlignment=Alignment.CenterVertically){Text("Свечение Bloom",color=StudioMuted,fontSize=11.sp);Spacer(Modifier.weight(1f));Switch(glow,{glow=it;prefs.glow=it})}
                 Row(verticalAlignment=Alignment.CenterVertically){Text("Радужный режим",color=StudioMuted,fontSize=11.sp);Spacer(Modifier.weight(1f));Switch(rainbow,{rainbow=it;prefs.rainbow=it})}
                 Row(verticalAlignment=Alignment.CenterVertically){Text("Параллакс",color=StudioMuted,fontSize=11.sp);Spacer(Modifier.weight(1f));Switch(parallax,{parallax=it;prefs.parallax=it})}
                 Row(verticalAlignment=Alignment.CenterVertically){Text("Отклик на касания",color=StudioMuted,fontSize=11.sp);Spacer(Modifier.weight(1f));Switch(touch,{touch=it;prefs.touch=it})}
