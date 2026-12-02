@@ -326,6 +326,7 @@ fun PoiPaperStudio(prefs:Prefs,onApplyWallpaper:()->Unit,onStopWallpaper:()->Uni
     var typeIndex by rememberSaveable { mutableIntStateOf(0) }
     var n by rememberSaveable { mutableIntStateOf(ShapeGen.TYPES[0].pDef) }
     var k by rememberSaveable { mutableIntStateOf(ShapeGen.TYPES[0].kDef) }
+    var customId by rememberSaveable { mutableStateOf(if(prefs.shapeA.startsWith("g:"))prefs.shapeA else "g:poly:6:0") }
     val selected=if(target==0)shapeA else shapeB
     fun selectShape(id:String) {
         if(target==0){shapeA=id;prefs.shapeA=id}else{shapeB=id;prefs.shapeB=id}
@@ -356,7 +357,7 @@ fun PoiPaperStudio(prefs:Prefs,onApplyWallpaper:()->Unit,onStopWallpaper:()->Uni
         BasicTextField(query,{query=it},modifier=Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color.White.copy(.07f)).padding(11.dp),singleLine=true,textStyle=androidx.compose.ui.text.TextStyle(color=StudioText,fontSize=12.sp),decorationBox={inner->if(query.isEmpty())Text("Поиск форм и пресетов…",color=StudioMuted,fontSize=12.sp);inner()})
         Text("ВСТРОЕННЫЕ ФОРМЫ",color=StudioMuted,fontSize=10.sp,fontWeight=FontWeight.Bold)
         Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(5.dp)) {
-            Shapes.NAMES.forEachIndexed { i,name -> if(name.contains(query,true)) FilterChip(selected=="b:$i",{selectShape("b:$i")},{Text(name,fontSize=10.sp)}) }
+            Shapes.NAMES.forEachIndexed { i,name -> if(name!="Граната" && name.contains(query,true)) FilterChip(selected=="b:$i",{selectShape("b:$i")},{Text(name,fontSize=10.sp)}) }
         }
         Text("ГОТОВЫЕ ПРЕСЕТЫ",color=StudioMuted,fontSize=10.sp,fontWeight=FontWeight.Bold)
         Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(5.dp)) {
@@ -368,11 +369,15 @@ fun PoiPaperStudio(prefs:Prefs,onApplyWallpaper:()->Unit,onStopWallpaper:()->Uni
         Text("КОНСТРУКТОР ФОРМ",color=StudioMuted,fontSize=10.sp,fontWeight=FontWeight.Bold)
         Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(5.dp)) {
             ShapeGen.TYPES.forEachIndexed { i,item ->
-                FilterChip(typeIndex==i,{typeIndex=i;n=item.pDef;k=item.kDef;selectShape("g:${item.key}:${n}:${k}")},{Text(item.name,fontSize=10.sp)})
+                FilterChip(typeIndex==i,{typeIndex=i;n=item.pDef;k=item.kDef;customId="g:${item.key}:${n}:${k}"},{Text(item.name,fontSize=10.sp)})
             }
         }
-        if(type.hasN) StudioValue(type.pName,n.toFloat().minus(type.pMin).div((type.pMax-type.pMin).toFloat()),{n=type.pMin+(it*(type.pMax-type.pMin)).toInt();selectShape("g:${type.key}:${n}:${k}")},StudioAccent,"${n}")
-        if(type.hasK) StudioValue(type.kName,k.toFloat().minus(type.kMin).div((type.kMax-type.kMin).toFloat()),{k=type.kMin+(it*(type.kMax-type.kMin)).toInt();selectShape("g:${type.key}:${n}:${k}")},StudioAccent,"${k}")
+        if(type.hasN) StudioValue(type.pName,n.toFloat().minus(type.pMin).div((type.pMax-type.pMin).toFloat()),{n=type.pMin+(it*(type.pMax-type.pMin)).toInt();customId="g:${type.key}:${n}:${k}"},StudioAccent,"${n}")
+        if(type.hasK) StudioValue(type.kName,k.toFloat().minus(type.kMin).div((type.kMax-type.kMin).toFloat()),{k=type.kMin+(it*(type.kMax-type.kMin)).toInt();customId="g:${type.key}:${n}:${k}"},StudioAccent,"${k}")
+        Button(onClick={selectShape(customId)},shape=RoundedCornerShape(12.dp),colors=ButtonDefaults.buttonColors(containerColor=StudioAccent.copy(.22f))) {
+            Text("Применить форму",color=StudioText,fontSize=11.sp)
+        }
+        if(target==1 && shapeB.isNotBlank()) TextButton(onClick={shapeB="";prefs.shapeB=""}) { Text("Очистить слой B",color=StudioMuted,fontSize=10.sp) }
     }
 }
 @Composable private fun StudioShaderLibrary(prefs:Prefs) {
