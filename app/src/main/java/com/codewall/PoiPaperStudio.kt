@@ -242,7 +242,7 @@ fun PoiPaperStudio(prefs:Prefs,onApplyWallpaper:()->Unit,onOpenBrush:()->Unit,on
         StudioCard{
             Text("UI Customizer",color=StudioText,fontSize=17.sp,fontWeight=FontWeight.Bold)
             Row(horizontalArrangement=Arrangement.spacedBy(5.dp)){listOf("Слева","Справа","Снизу").forEach{FilterChip(dock==it,{onDock(it)},{Text(it,fontSize=10.sp)})}}
-            StudioValue("Blur Radius · ${blur.toInt()} dp",blur/30f,{onBlur(it*30f)},StudioAccent)
+            StudioValue("Матирование стекла · ${blur.toInt()}",blur/30f,{onBlur(it*30f)},StudioAccent)
             StudioValue("Прозрачность",alpha,onAlpha,StudioAccent)
             StudioValue("Скругление · ${(8+radius*24).toInt()} dp",radius,{onRadius(8+it*24)},StudioAccent)
             StudioValue("Размер иконок",icon/36f,{onIcon(16+it*20)},StudioAccent)
