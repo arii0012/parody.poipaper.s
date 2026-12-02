@@ -134,18 +134,35 @@ fun PoiPaperStudio(prefs:Prefs,onApplyWallpaper:()->Unit,onStopWallpaper:()->Uni
 }
 @Composable private fun StudioDock(items:List<StudioNav>,selected:Int,expanded:Boolean,width:androidx.compose.ui.unit.Dp,blur:Float,alpha:Float,radius:Float,iconSize:Float,alignment:Alignment,onToggle:()->Unit,onSelect:(Int)->Unit) {
     val horizontal=alignment==Alignment.BottomCenter
+    val shape=RoundedCornerShape(radius.coerceIn(8f,32f).dp)
+    val glass=Brush.linearGradient(listOf(
+        Color(0xCC202B42).copy(alpha=(alpha+blur/150f).coerceIn(.35f,.96f)),
+        StudioPanel.copy(alpha=alpha.coerceIn(.35f,.96f)),
+        Color(0xAA111827).copy(alpha=alpha.coerceIn(.35f,.96f))
+    ))
     Box(Modifier.fillMaxSize()) {
-        Column(Modifier.align(alignment).padding(8.dp).width(if(horizontal)width.coerceAtMost(330.dp) else width).heightIn(max=650.dp)
-            .shadow(24.dp,RoundedCornerShape(radius.dp)).clip(RoundedCornerShape(radius.dp))
-            .background(Brush.linearGradient(listOf(Color(0xCC202B42).copy(alpha=(alpha+blur/150f).coerceIn(.35f,.96f)),StudioPanel.copy(alpha=alpha.coerceIn(.35f,.96f)),Color(0xAA111827).copy(alpha=alpha.coerceIn(.35f,.96f)))))
-            .border(1.dp,Brush.linearGradient(listOf(Color.White.copy(.34f),Color.White.copy(.04f),StudioAccent.copy(.3f))),RoundedCornerShape(radius.dp)).padding(8.dp),
-            verticalArrangement=Arrangement.spacedBy(5.dp)) {
-            Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.Center) {
-                Box(Modifier.size(42.dp).clip(CircleShape).background(Color.White.copy(.1f)).clickable(onClick=onToggle),contentAlignment=Alignment.Center){Text(if(expanded)"‹" else "☰",color=StudioText,fontSize=iconSize.sp)}
-                if(expanded){Spacer(Modifier.width(8.dp));Text("POIPAPER STUDIO",color=StudioText,fontSize=10.sp,fontWeight=FontWeight.Bold)}
+        Box(
+            Modifier.align(alignment).padding(8.dp)
+                .width(if(horizontal)width.coerceAtMost(330.dp) else width)
+                .heightIn(max=650.dp)
+                .shadow(24.dp,shape)
+                .clip(shape)
+                .border(1.dp,Brush.linearGradient(listOf(Color.White.copy(.34f),Color.White.copy(.04f),StudioAccent.copy(.3f))),shape)
+        ) {
+            Box(Modifier.matchParentSize().blur(blur.coerceIn(0f,30f).dp).background(glass))
+            Column(Modifier.padding(8.dp),verticalArrangement=Arrangement.spacedBy(5.dp)) {
+                Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.Center) {
+                    Box(Modifier.size(42.dp).clip(CircleShape).background(Color.White.copy(.1f)).clickable(onClick=onToggle),contentAlignment=Alignment.Center) {
+                        Text(if(expanded)"‹" else "☰",color=StudioText,fontSize=iconSize.sp)
+                    }
+                    if(expanded){Spacer(Modifier.width(8.dp));Text("POIPAPER STUDIO",color=StudioText,fontSize=10.sp,fontWeight=FontWeight.Bold)}
+                }
+                if(horizontal) Row(Modifier.horizontalScroll(rememberScrollState())) {
+                    items.forEachIndexed{i,item->StudioDockItem(item,i==selected,true,iconSize,horizontal=true){onSelect(i)}}
+                } else {
+                    items.forEachIndexed{i,item->StudioDockItem(item,i==selected,expanded,iconSize){onSelect(i)}}
+                }
             }
-            if(horizontal) Row(Modifier.horizontalScroll(rememberScrollState())){items.forEachIndexed{i,s->StudioDockItem(s,i==selected,true,iconSize,horizontal=true){onSelect(i)}}}
-            else items.forEachIndexed{i,s->StudioDockItem(s,i==selected,expanded,iconSize){onSelect(i)}}
         }
     }
 }
