@@ -328,6 +328,7 @@ fun PoiPaperStudio(prefs:Prefs,onApplyWallpaper:()->Unit,onStopWallpaper:()->Uni
     var k by rememberSaveable { mutableIntStateOf(ShapeGen.TYPES[0].kDef) }
     var customId by rememberSaveable { mutableStateOf(if(prefs.shapeA.startsWith("g:"))prefs.shapeA else "g:poly:6:0") }
     val selected=if(target==0)shapeA else shapeB
+    LaunchedEffect(shapeA,shapeB) { if(shapeA=="b:19"){shapeA="b:0";prefs.shapeA="b:0"};if(shapeB=="b:19"){shapeB="";prefs.shapeB=""} }
     fun selectShape(id:String) {
         if(target==0){shapeA=id;prefs.shapeA=id}else{shapeB=id;prefs.shapeB=id}
     }
@@ -336,7 +337,7 @@ fun PoiPaperStudio(prefs:Prefs,onApplyWallpaper:()->Unit,onStopWallpaper:()->Uni
     val type=ShapeGen.TYPES[typeIndex]
     StudioCard {
         Text("Shape Library",color=StudioText,fontSize=17.sp,fontWeight=FontWeight.Bold)
-        Text("23 встроенные формы · 40+ пресетов · генератор параметрических фигур",color=StudioMuted,fontSize=10.sp)
+        Text("22 встроенные формы · 40+ пресетов · генератор параметрических фигур",color=StudioMuted,fontSize=10.sp)
         Row(horizontalArrangement=Arrangement.spacedBy(6.dp)) {
             FilterChip(target==0,{target=0},{Text("Слой A",fontSize=10.sp)})
             FilterChip(target==1,{target=1},{Text("Слой B",fontSize=10.sp)})
@@ -350,7 +351,7 @@ fun PoiPaperStudio(prefs:Prefs,onApplyWallpaper:()->Unit,onStopWallpaper:()->Uni
                 }
             }
             Column(Modifier.weight(1f)) {
-                Text(if(selected.startsWith("g:"))ShapeGen.nameOf(selected.removePrefix("g:")) else if(selected.startsWith("b:"))Shapes.NAMES.getOrElse(selected.removePrefix("b:").toIntOrNull()?:0){"Фигура"} else "Пользовательская форма",color=StudioText,fontSize=13.sp,fontWeight=FontWeight.SemiBold)
+                Text(if(selected.startsWith("g:"))ShapeGen.nameOf(selected.removePrefix("g:")) else if(selected.startsWith("b:") && selected!="b:19")Shapes.NAMES.getOrElse(selected.removePrefix("b:").toIntOrNull()?:0){"Фигура"} else "Пользовательская форма",color=StudioText,fontSize=13.sp,fontWeight=FontWeight.SemiBold)
                 Text("Форма применяется к текущим живым обоям сразу после выбора.",color=StudioMuted,fontSize=10.sp)
             }
         }
