@@ -74,7 +74,15 @@ class CodeWallpaperService : WallpaperService() {
         private val rcv = object : BroadcastReceiver() {
             override fun onReceive(c: Context?, i: Intent?) {
                 when (i?.action) {
-                    Intent.ACTION_SCREEN_OFF -> renderer.setLocked(true, false)
+                    Intent.ACTION_SCREEN_OFF -> {
+                        renderer.setLocked(true, false)
+                        wake()
+                    }
+                    Intent.ACTION_SCREEN_ON -> {
+                        val locked = try { km.isKeyguardLocked } catch (_: Throwable) { true }
+                        renderer.setLocked(locked, false)
+                        wake()
+                    }
                     Intent.ACTION_USER_PRESENT -> {
                         renderer.setLocked(false, true)
                         if (prefs.touch) { val f = surfaceHolder.surfaceFrame; renderer.poke(f.width() / 2f, f.height() * 0.5f) }
@@ -131,8 +139,19 @@ class CodeWallpaperService : WallpaperService() {
             renderer.onReady = { h.post { wake() } }
             prefs.sp.registerOnSharedPreferenceChangeListener(this)
             val f = IntentFilter()
-            f.addAction(Intent.ACTION_SCREEN_OFF); f.addAction(Intent.ACTION_USER_PRESENT)
-            try { this@CodeWallpaperService.registerReceiver(rcv, f) } catch (e: Exception) { }
+            f.addAction(Intent.ACTION_SCREEN_OFF)
+            f.addAction(Intent.ACTION_SCREEN_ON)
+            f.addAction(Intent.ACTION_USER_PRESENT)
+            try {
+                if (Build.VERSION.SDK_INT >= 33) {
+                    this@CodeWallpaperService.registerReceiver(rcv, f, Context.RECEIVER_NOT_EXPORTED)
+                } else {
+                    @Suppress("DEPRECATION")
+                    this@CodeWallpaperService.registerReceiver(rcv, f)
+                }
+            } catch (e: Exception) {
+                logErr("Регистрация системных событий экрана", e)
+            }
             try { renderer.setLocked(km.isKeyguardLocked, false); renderer.reload() } catch (e: Throwable) { logErr("Старт обоев", e) }
         }
         override fun onDestroy() {
@@ -143,7 +162,14 @@ class CodeWallpaperService : WallpaperService() {
             super.onDestroy()
         }
         override fun onSharedPreferenceChanged(sp: SharedPreferences?, key: String?) {
-            if (key != null && key in Prefs.RELOAD_KEYS) { try { renderer.reload() } catch (e: Throwable) { logErr("Перезагрузка сцены", e) } }
+            if (key != null && key in Prefs.RELOAD_KEYS) {
+                try {
+                    renderer.reload()
+                    renderer.setLocked(km.isKeyguardLocked, false)
+                } catch (e: Throwable) {
+                    logErr("Перезагрузка сцены", e)
+                }
+            }
             if (visible) wake()
         }
         override fun onVisibilityChanged(v: Boolean) {
@@ -151,7 +177,8 @@ class CodeWallpaperService : WallpaperService() {
             h.removeCallbacks(tick)
             if (v) {
                 try { Presets.maybeSwitch(this@CodeWallpaperService, prefs) } catch (e: Exception) { }
-                if (km.isKeyguardLocked) renderer.setLocked(true, false) else renderer.setLocked(false, true)
+                val locked = try { km.isKeyguardLocked } catch (_: Throwable) { false }
+                renderer.setLocked(locked, false)
                 shownAt = SystemClock.uptimeMillis()
                 tick.run()
             } else {
