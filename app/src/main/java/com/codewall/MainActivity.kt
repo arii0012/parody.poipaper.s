@@ -45,7 +45,6 @@ class MainActivity : Activity() {
     private lateinit var rootFrame: FrameLayout
     private lateinit var backdrop: ThemeBackdrop
     private var pendingBytes: ByteArray? = null
-    private val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, k -> if (k in Prefs.RELOAD_KEYS) r.reload() }
 
     @Suppress("DEPRECATION")
     override fun onCreate(b: Bundle?) {
@@ -85,7 +84,6 @@ class MainActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
-        p.sp.registerOnSharedPreferenceChangeListener(listener)
         pv?.invalidate()
         backdrop.running = p.uiAnim
         backdrop.invalidate()
@@ -98,7 +96,6 @@ class MainActivity : Activity() {
 
     override fun onPause() {
         backdrop.running = false
-        p.sp.unregisterOnSharedPreferenceChangeListener(listener)
         super.onPause()
     }
 
@@ -165,7 +162,6 @@ class MainActivity : Activity() {
     private fun applyWallpaper() {
         if (isActive()) {
             p.stamp = System.currentTimeMillis()
-            r.reload()
             Banner.show(rootFrame, ui, "Успешно обновлено и запущено!")
         } else {
             WallpaperBackup.save(this, p)
