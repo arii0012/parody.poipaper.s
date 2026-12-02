@@ -44,7 +44,7 @@ object ObjParser {
             if (line.isEmpty()) continue
 
             when {
-                line.startsWith("v ") || line.startsWith("v\\t") -> {
+                line.startsWith("v ") || line.startsWith("v\t") -> {
                     val values = line.substring(1).trim().split(Regex("\\s+"))
                     if (values.size < 3) throw ModelException("В .obj повреждена вершина (строка $lineNumber).")
                     val x = values[0].toFloatOrNull()
@@ -57,7 +57,7 @@ object ObjParser {
                     vertices.add3(x, y, z)
                 }
 
-                line.startsWith("f ") || line.startsWith("f\\t") -> {
+                line.startsWith("f ") || line.startsWith("f\t") -> {
                     val tokens = line.substring(1).trim().split(Regex("\\s+"))
                     if (tokens.size < 3) throw ModelException("В .obj найдена грань без трёх вершин (строка $lineNumber).")
                     if (tokens.size > 4096) throw ModelException("В .obj найдена слишком большая грань (строка $lineNumber).")
