@@ -61,6 +61,7 @@ fun PoiPaperStudio(prefs:Prefs,onApplyWallpaper:()->Unit,onOpenBrush:()->Unit,on
     val color=remember(hue,sat,light) { Color(AndroidColor.HSVToColor(floatArrayOf(hue,sat,light))) }
     LaunchedEffect(color) { prefs.colorInt = color.toArgb() }
     val dockWidth by animateDpAsState(if(expanded) 250.dp else 66.dp,spring(dampingRatio=.72f,stiffness=380f),label="dock-width")
+    LaunchedEffect(expanded,autoHide) { if(expanded && autoHide>0f) { kotlinx.coroutines.delay((autoHide*1000f).toLong()); expanded=false } }
     Box(Modifier.fillMaxSize().background(StudioBg)) {
         AmbientStudioBackground()
         Column(Modifier.fillMaxSize().padding(start=if(dock=="Слева")if(expanded)266.dp else 82.dp else 16.dp,end=if(dock=="Справа")if(expanded)266.dp else 82.dp else 16.dp,top=18.dp,bottom=if(dock=="Снизу")100.dp else 16.dp)) {
@@ -100,7 +101,7 @@ fun PoiPaperStudio(prefs:Prefs,onApplyWallpaper:()->Unit,onOpenBrush:()->Unit,on
             }
         }
         val alignment=when(dock){"Справа"->Alignment.CenterEnd;"Снизу"->Alignment.BottomCenter;else->Alignment.CenterStart}
-        StudioDock(nav,page,expanded,if(dock=="Снизу") 320.dp else dockWidth,blur,alpha,radius,iconSize,{expanded=!expanded;haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)},{page=it;expanded=false;query=""})
+        StudioDock(nav,page,expanded,if(dock=="Снизу") 320.dp else dockWidth,blur,alpha,radius,iconSize,alignment,{expanded=!expanded;haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)},{page=it;expanded=false;query=""})
     }
 }
 
