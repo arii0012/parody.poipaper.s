@@ -539,38 +539,99 @@ fun PoiPaperStudio(prefs:Prefs,onApplyWallpaper:()->Unit,onStopWallpaper:()->Uni
     StudioCard{Text(title,color=StudioText,fontSize=17.sp,fontWeight=FontWeight.Bold);Text(description,color=StudioMuted,fontSize=12.sp);Button(onClick=onOpen){Text("Открыть холст")};Text("Anime · Manga · Pixel · ASCII · Dither · Glitch · Hologram",color=StudioAccent,fontSize=11.sp)}
 }
 @Composable private fun StudioCouple(prefs:Prefs) {
+    val scenes=listOf(
+        "Код-фигура" to 0, "Чёрная дыра" to 1, "Подарок" to 2, "Сердце" to 3,
+        "Планета" to 4, "Галактика" to 5, "Матрица" to 6, "3D-модель" to 7,
+        "Фото / ASCII" to 8, "Персонаж" to 9
+    )
     var enabled by rememberSaveable { mutableStateOf(prefs.pair) }
     var duration by rememberSaveable { mutableFloatStateOf(prefs.pairDur) }
     var ease by rememberSaveable { mutableIntStateOf(prefs.pairEase) }
     var style by rememberSaveable { mutableIntStateOf(prefs.pairStyle) }
+    var lockScene by rememberSaveable { mutableIntStateOf(if(prefs.lockScene >= 0) prefs.lockScene else prefs.scene) }
+    var homeScene by rememberSaveable { mutableIntStateOf(prefs.scene) }
     var lockScale by rememberSaveable { mutableFloatStateOf(prefs.lockScale) }
     var lockSpeed by rememberSaveable { mutableFloatStateOf(prefs.lockSpeed) }
     var lockBright by rememberSaveable { mutableFloatStateOf(prefs.lockBright) }
     var lockColorOn by rememberSaveable { mutableStateOf(prefs.lockColorOn) }
     var lockColor by rememberSaveable { mutableIntStateOf(prefs.lockColor) }
+    var previewUnlocked by rememberSaveable { mutableStateOf(false) }
+    val previewProgress by animateFloatAsState(
+        targetValue=if(previewUnlocked) 1f else 0f,
+        animationSpec=tween((duration*1000f).toInt().coerceIn(200,4000),easing=FastOutSlowInEasing),
+        label="pair-unlock-preview"
+    )
+    val scope=rememberCoroutineScope()
     StudioCard {
-        Text("Парные обои 2.0",color=StudioText,fontSize=17.sp,fontWeight=FontWeight.Bold)
-        Text("Плавный переход между экраном блокировки и рабочим столом.",color=StudioMuted,fontSize=10.sp)
+        Text("Парные обои · Lock + Home",color=StudioText,fontSize=17.sp,fontWeight=FontWeight.Bold)
+        Text("Две независимые сцены. Экран блокировки и рабочий стол используют собственные фигуры и параметры.",color=StudioMuted,fontSize=10.sp,lineHeight=15.sp)
         Row(verticalAlignment=Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text("Парный режим",color=StudioText,fontSize=12.sp)
-                Text("Сохраняет отдельные параметры для двух состояний.",color=StudioMuted,fontSize=10.sp)
+                Text("Включить независимые сцены",color=StudioText,fontSize=12.sp)
+                Text("При выключении режима используется обычная сцена рабочего стола.",color=StudioMuted,fontSize=10.sp)
             }
             Switch(enabled,{enabled=it;prefs.pair=it})
         }
-        Row(horizontalArrangement=Arrangement.spacedBy(10.dp)) {
-            listOf("LOCK","HOME").forEachIndexed { i,label ->
-                Column(Modifier.weight(1f),horizontalAlignment=Alignment.CenterHorizontally) {
-                    Box(Modifier.fillMaxWidth().aspectRatio(.62f).clip(RoundedCornerShape(18.dp)).background(Brush.linearGradient(if(i==0)listOf(Color(0xFF162E58),Color(0xFF5B3D87),StudioBg) else listOf(Color(0xFF0D3B43),Color(0xFF274C7C),StudioBg))),contentAlignment=Alignment.Center) {
-                        Text(if(i==0)"◒" else "✦",color=Color.White,fontSize=28.sp)
+        Text("ДВОЙНОЙ ПРЕДПРОСМОТР",color=StudioMuted,fontSize=10.sp,fontWeight=FontWeight.Bold)
+        Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(9.dp)) {
+            PairPhonePreview(Modifier.weight(1f),"LOCK SCREEN","Экран блокировки",lockScene,if(lockColorOn)lockColor else prefs.colorInt,true,1f-previewProgress*.18f)
+            PairPhonePreview(Modifier.weight(1f),"HOME SCREEN","Рабочий стол",homeScene,prefs.colorInt,false,previewProgress)
+        }
+        Button(
+            onClick={
+                scope.launch {
+                    previewUnlocked=false
+                    delay(80)
+                    previewUnlocked=true
+                }
+            },
+            modifier=Modifier.fillMaxWidth(),
+            shape=RoundedCornerShape(13.dp),
+            colors=ButtonDefaults.buttonColors(containerColor=StudioAccent.copy(.24f))
+        ) { Text("Протестировать разблокировку",color=StudioText,fontSize=11.sp) }
+        Row(verticalAlignment=Alignment.CenterVertically) {
+            Text("Прогресс перехода",color=StudioMuted,fontSize=10.sp)
+            Spacer(Modifier.weight(1f))
+            Text((previewProgress*100).toInt().toString()+"%",color=StudioAccent,fontSize=10.sp,fontWeight=FontWeight.Bold)
+        }
+        LinearProgressIndicator(progress={previewProgress},modifier=Modifier.fillMaxWidth().height(5.dp).clip(CircleShape),color=StudioAccent,trackColor=StudioLine)
+        Text("СЦЕНА ЭКРАНА БЛОКИРОВКИ",color=StudioMuted,fontSize=10.sp,fontWeight=FontWeight.Bold)
+        Text("Выбери отдельную фигуру или эффект для Lock Screen.",color=StudioMuted,fontSize=10.sp)
+        Column(verticalArrangement=Arrangement.spacedBy(5.dp)) {
+            scenes.chunked(2).forEach { group ->
+                Row(horizontalArrangement=Arrangement.spacedBy(5.dp)) {
+                    group.forEach { entry ->
+                        FilterChip(
+                            selected=lockScene==entry.second,
+                            onClick={lockScene=entry.second;prefs.lockScene=entry.second;prefs.pair=true;enabled=true},
+                            label={Text(entry.first,fontSize=9.sp)},
+                            modifier=Modifier.weight(1f)
+                        )
                     }
-                    Text(label,color=StudioMuted,fontSize=10.sp)
+                    if(group.size==1) Spacer(Modifier.weight(1f))
                 }
             }
         }
-        Text("Стиль перехода",color=StudioMuted,fontSize=11.sp)
+        Text("СЦЕНА РАБОЧЕГО СТОЛА",color=StudioMuted,fontSize=10.sp,fontWeight=FontWeight.Bold)
+        Text("Эта сцена остаётся основной и используется после разблокировки.",color=StudioMuted,fontSize=10.sp)
+        Column(verticalArrangement=Arrangement.spacedBy(5.dp)) {
+            scenes.chunked(2).forEach { group ->
+                Row(horizontalArrangement=Arrangement.spacedBy(5.dp)) {
+                    group.forEach { entry ->
+                        FilterChip(
+                            selected=homeScene==entry.second,
+                            onClick={homeScene=entry.second;prefs.scene=entry.second;prefs.pair=true;enabled=true},
+                            label={Text(entry.first,fontSize=9.sp)},
+                            modifier=Modifier.weight(1f)
+                        )
+                    }
+                    if(group.size==1) Spacer(Modifier.weight(1f))
+                }
+            }
+        }
+        Text("Стиль перехода при разблокировке",color=StudioMuted,fontSize=11.sp)
         Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(5.dp)) {
-            listOf("Crossfade","Zoom","Slide","Flash").forEachIndexed { i,name ->
+            listOf("Растворение","Морфинг","Сдвиг","Вспышка").forEachIndexed { i,name ->
                 FilterChip(style==i,{style=i;prefs.pairStyle=i},{Text(name,fontSize=10.sp)})
             }
         }
@@ -580,8 +641,8 @@ fun PoiPaperStudio(prefs:Prefs,onApplyWallpaper:()->Unit,onStopWallpaper:()->Uni
                 FilterChip(ease==i,{ease=i;prefs.pairEase=i},{Text(name,fontSize=10.sp)})
             }
         }
-        StudioValue("Длительность перехода",(duration-.2f)/3.8f,{duration=.2f+it*3.8f;prefs.pairDur=duration},StudioAccent,"${duration} s")
-        Text("ПАРАМЕТРЫ LOCK",color=StudioMuted,fontSize=10.sp,fontWeight=FontWeight.Bold)
+        StudioValue("Длительность перехода",(duration-.2f)/3.8f,{duration=.2f+it*3.8f;prefs.pairDur=duration;previewUnlocked=false},StudioAccent,duration.toString()+" s")
+        Text("ПАРАМЕТРЫ LOCK SCREEN",color=StudioMuted,fontSize=10.sp,fontWeight=FontWeight.Bold)
         StudioValue("Масштаб блокировки",lockScale/2f,{lockScale=it*2f;prefs.lockScale=lockScale},StudioAccent)
         StudioValue("Скорость блокировки",lockSpeed/3f,{lockSpeed=it*3f;prefs.lockSpeed=lockSpeed},StudioAccent)
         StudioValue("Яркость блокировки",lockBright,{lockBright=it;prefs.lockBright=lockBright},StudioAccent)
@@ -597,8 +658,85 @@ fun PoiPaperStudio(prefs:Prefs,onApplyWallpaper:()->Unit,onStopWallpaper:()->Uni
                 }
             }
         }
+        Text("СИСТЕМНОЕ ПОВЕДЕНИЕ",color=StudioMuted,fontSize=10.sp,fontWeight=FontWeight.Bold)
+        Text("Сервис проверяет KeyguardManager при старте и включении экрана. ACTION_SCREEN_OFF переводит движок на Lock, ACTION_USER_PRESENT запускает переход на Home. Фактическое разделение зависит от реализации живых обоев на устройстве.",color=StudioMuted,fontSize=10.sp,lineHeight=15.sp)
     }
 }
+
+@Composable private fun PairPhonePreview(
+    modifier:Modifier,
+    title:String,
+    subtitle:String,
+    scene:Int,
+    color:Int,
+    isLock:Boolean,
+    progress:Float
+) {
+    val t=rememberInfiniteTransition(label="pair-phone-scene")
+    val phase by t.animateFloat(0f,1f,infiniteRepeatable(tween(6000),RepeatMode.Reverse),label="pair-phone-phase")
+    Column(modifier,verticalArrangement=Arrangement.spacedBy(5.dp),horizontalAlignment=Alignment.CenterHorizontally) {
+        Text(title,color=StudioText,fontSize=9.sp,fontWeight=FontWeight.Bold)
+        Box(
+            Modifier.fillMaxWidth().aspectRatio(.53f)
+                .clip(RoundedCornerShape(20.dp))
+                .background(Color(0xFF202838))
+                .border(1.dp,Color.White.copy(.28f),RoundedCornerShape(20.dp))
+                .padding(4.dp)
+        ) {
+            Box(Modifier.fillMaxSize().clip(RoundedCornerShape(16.dp)).background(Color(0xFF080D1C))) {
+                Canvas(Modifier.fillMaxSize()) {
+                    val shift=Offset(size.width*(.38f+.2f*sin((phase+progress)*6.28f)),size.height*(.4f+.1f*cos((phase+progress)*6.28f)))
+                    drawRect(Brush.linearGradient(listOf(Color(0xFF101A3A),Color(0xFF080D1C),Color(0xFF122C3C))))
+                    val c=Color(color)
+                    drawCircle(Brush.radialGradient(listOf(c.copy(alpha=.78f),c.copy(alpha=.12f),Color.Transparent),shift,size.minDimension*.72f),size.minDimension*.72f,shift)
+                    val secondary=if(scene==0) Color(0xFF35D5C2) else Color(0xFF9B8CFF)
+                    val p=Offset(size.width*(.7f-.12f*cos((phase+progress)*6.28f)),size.height*.68f)
+                    drawCircle(Brush.radialGradient(listOf(secondary.copy(alpha=.55f),Color.Transparent),p,size.minDimension*.42f),size.minDimension*.42f,p)
+                    if(scene==0) {
+                        val path=Path()
+                        val cx=size.width/2f
+                        val cy=size.height*.52f
+                        for(i in 0..180) {
+                            val a=i/180f*PI.toFloat()*8f
+                            val r=size.minDimension*(.05f+.28f*i/180f)
+                            val x=cx+cos(a)*r
+                            val y=cy+sin(a)*r*.8f
+                            if(i==0) path.moveTo(x,y) else path.lineTo(x,y)
+                        }
+                        drawPath(path,c.copy(alpha=.9f),style=Stroke(width=1.5.dp.toPx()))
+                    } else {
+                        drawCircle(c.copy(alpha=.85f),size.minDimension*.12f,Offset(size.width*.5f,size.height*.52f),style=Stroke(width=1.6.dp.toPx()))
+                    }
+                }
+                Column(Modifier.fillMaxSize().padding(horizontal=8.dp,vertical=8.dp)) {
+                    Row(verticalAlignment=Alignment.CenterVertically) {
+                        Text("9:41",color=Color.White,fontSize=7.sp)
+                        Spacer(Modifier.weight(1f))
+                        Text("● ▮ ▰",color=Color.White,fontSize=6.sp)
+                    }
+                    if(isLock) {
+                        Spacer(Modifier.height(15.dp))
+                        Text("◈",color=Color.White.copy(.9f),fontSize=12.sp,modifier=Modifier.align(Alignment.CenterHorizontally))
+                        Text("Понедельник",color=Color.White.copy(.8f),fontSize=6.sp,modifier=Modifier.align(Alignment.CenterHorizontally))
+                        Text("9:41",color=Color.White,fontSize=25.sp,fontWeight=FontWeight.Light,modifier=Modifier.align(Alignment.CenterHorizontally))
+                    } else {
+                        Spacer(Modifier.weight(1f))
+                        Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceEvenly) {
+                            listOf("●","◉","▣","✦").forEach { Text(it,color=Color.White,fontSize=10.sp) }
+                        }
+                    }
+                    Spacer(Modifier.weight(1f))
+                    if(isLock) Text("Проведи вверх, чтобы открыть",color=Color.White.copy(.7f),fontSize=5.sp,modifier=Modifier.align(Alignment.CenterHorizontally))
+                    Box(Modifier.width(35.dp).height(3.dp).clip(CircleShape).background(Color.White.copy(.8f)).align(Alignment.CenterHorizontally))
+                }
+                Box(Modifier.align(Alignment.TopCenter).padding(top=5.dp).width(43.dp).height(10.dp).clip(CircleShape).background(Color.Black))
+            }
+        }
+        Text(subtitle,color=StudioMuted,fontSize=8.sp)
+        Text("Сцена "+(scene+1),color=StudioAccent,fontSize=8.sp)
+    }
+}
+
 @Composable private fun StudioPreview(prefs:Prefs) {
     var modelStyle by rememberSaveable { mutableIntStateOf(prefs.modelStyle) }
     var modelScale by rememberSaveable { mutableFloatStateOf(prefs.modelScale) }
