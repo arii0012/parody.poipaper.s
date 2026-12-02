@@ -1,8 +1,10 @@
 package com.codewall
 import android.content.Context
 import android.net.Uri
+import android.provider.OpenableColumns
 import java.io.BufferedInputStream
 import java.io.BufferedOutputStream
+import java.io.ByteArrayOutputStream
 import java.io.DataInputStream
 import java.io.DataOutputStream
 import java.io.File
@@ -48,26 +50,56 @@ object ModelStore {
             .mapNotNull { f -> read(f, false)?.let { Pair("f:" + f.name, it.first) } }
 
     fun importModel(ctx: Context, uri: Uri): Pair<String, String>? {
-        val target = try { File.createTempFile("poipaper-import-", ".pm3", dir(ctx)) } catch (_: Exception) { return null }
         return try {
-            val input = ctx.contentResolver.openInputStream(uri) ?: run { target.delete(); return null }
-            input.use { source ->
-                FileOutputStream(target).use { output ->
+            val displayName = ctx.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
+                if (cursor.moveToFirst()) cursor.getString(0) else null
+            } ?: "Imported model"
+            val extension = displayName.substringAfterLast('.', "").lowercase()
+            if (extension == "obj") {
+                val input = ctx.contentResolver.openInputStream(uri) ?: return null
+                val bytes = ByteArrayOutputStream()
+                input.use { source ->
                     val buffer = ByteArray(8192)
                     var total = 0L
                     while (true) {
                         val count = source.read(buffer)
                         if (count < 0) break
                         total += count
-                        require(total <= 24L * 1024L * 1024L) { "Model file is too large" }
-                        output.write(buffer, 0, count)
+                        require(total <= 24L * 1024L * 1024L) { "OBJ file is too large" }
+                        bytes.write(buffer, 0, count)
                     }
                 }
-            }
-            val model = read(target, true) ?: throw IllegalArgumentException("Invalid PM3 model")
-            Pair("f:" + target.name, model.first)
+                val mesh = ObjImporter.parse(bytes.toString(Charsets.UTF_8.name())) ?: return null
+                val name = displayName.substringBeforeLast('.').take(24).ifBlank { "Imported OBJ" }
+                val id = save(ctx, name, mesh)
+                Pair(id, name)
+            } else if (extension == "pm3") {
+                val target = File.createTempFile("poipaper-import-", ".pm3", dir(ctx))
+                try {
+                    val input = ctx.contentResolver.openInputStream(uri) ?: run { target.delete(); return null }
+                    input.use { source ->
+                        FileOutputStream(target).use { output ->
+                            val buffer = ByteArray(8192)
+                            var total = 0L
+                            while (true) {
+                                val count = source.read(buffer)
+                                if (count < 0) break
+                                total += count
+                                require(total <= 24L * 1024L * 1024L) { "PM3 file is too large" }
+                                output.write(buffer, 0, count)
+                            }
+                        }
+                    }
+                    val model = read(target, true) ?: throw IllegalArgumentException("Invalid PM3 model")
+                    val saved = save(ctx, model.first, model.second ?: throw IllegalArgumentException("Empty PM3 model"))
+                    target.delete()
+                    Pair(saved, model.first)
+                } catch (e: Exception) {
+                    target.delete()
+                    throw e
+                }
+            } else null
         } catch (_: Exception) {
-            target.delete()
             null
         }
     }
