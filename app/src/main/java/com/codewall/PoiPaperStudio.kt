@@ -10,6 +10,7 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.*
 import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.*
 import androidx.compose.foundation.text.BasicTextField
@@ -229,8 +230,16 @@ fun PoiPaperStudio(prefs:Prefs,onApplyWallpaper:()->Unit,onStopWallpaper:()->Uni
     }
 }
 @Composable private fun StudioColorSphere(color:Color,onSat:(Float)->Unit,onLight:(Float)->Unit,modifier:Modifier) {
-    var point by remember{mutableStateOf(Offset(.7f,.28f))};val h=LocalHapticFeedback.current
-    Canvas(modifier.pointerInput(Unit){detectDragGestures{change,_->val x=(change.position.x/size.width).coerceIn(0f,1f);val y=(change.position.y/size.height).coerceIn(0f,1f);point=Offset(x,y);onSat(x);onLight((1f-y*.72f).coerceIn(.15f,1f));h.performHapticFeedback(HapticFeedbackType.TextHandleMove)}}){
+    var point by remember{mutableStateOf(Offset(.7f,.28f))}
+    val h=LocalHapticFeedback.current
+    val updatePoint:(Offset)->Unit={position->
+        val x=(position.x/145.dp.value).coerceIn(0f,1f)
+        val y=(position.y/145.dp.value).coerceIn(0f,1f)
+        point=Offset(x,y);onSat(x);onLight((1f-y*.72f).coerceIn(.15f,1f))
+        h.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+    }
+    val interactive=modifier.pointerInput(Unit){detectTapGestures(onTap=updatePoint)}.pointerInput(Unit){detectDragGestures{change,_->updatePoint(change.position)}}
+    Canvas(interactive){
         val d=min(size.width,size.height)*.86f;val center=Offset(size.width/2,size.height/2)
         drawCircle(Color.Black.copy(.5f),d*.48f,Offset(center.x,center.y+7.dp.toPx()))
         drawCircle(Brush.radialGradient(listOf(Color.White.copy(.86f),color,Color(0xFF171827),Color.Black),Offset(size.width*(.25f+point.x*.25f),size.height*(.15f+point.y*.25f)),d*.75f),d/2,center)
