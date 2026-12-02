@@ -168,6 +168,6 @@ class Prefs(ctx: Context, name: String = "cfg") {
         )
         val SKIP = setOf("backup", "author", "shuffleAt", "shuffleIdx", "prevLive", "prevStatic")
         val PRESET_SKIP = SKIP + setOf("skin", "accentCustom", "corners", "skinWithTheme", "shuffle", "hud", "uiAnim", "customH", "customS", "customV", "customA", "skinV2", "tutSeen", "tutHide", "tutSteps")
-        val RELOAD_KEYS = setOf("scene", "shapeA", "shapeB", "stamp", "quality", "target", "words", "message", "label", "density", "colorInt", "speed", "bright", "depth", "scale", "glow", "rainbow", "parallax", "touch", "planetStyle", "ring", "codeText", "holeRings", "giftShape", "heartShape", "galVar", "mxVar", "moon", "modelId", "modelAxis", "asciiOn", "asciiCols", "asciiRamp", "asciiMode", "asciiScan", "asciiBg", "asciiImg")
+        val RELOAD_KEYS = setOf("scene", "shapeA", "shapeB", "stamp", "quality", "target", "words", "message", "label", "density", "colorInt", "speed", "bright", "depth", "scale", "glow", "rainbow", "parallax", "touch", "pair", "pairDur", "pairEase", "pairStyle", "lockScene", "lockScale", "lockX", "lockY", "lockBright", "lockSpeed", "lockColorOn", "lockColor", "planetStyle", "ring", "codeText", "holeRings", "giftShape", "heartShape", "galVar", "mxVar", "moon", "modelId", "modelAxis", "asciiOn", "asciiCols", "asciiRamp", "asciiMode", "asciiScan", "asciiBg", "asciiImg")
     }
 }
