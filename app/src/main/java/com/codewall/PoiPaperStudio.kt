@@ -257,9 +257,19 @@ fun PoiPaperStudio(prefs:Prefs,onApplyWallpaper:()->Unit,onStopWallpaper:()->Uni
                 if (!supported) {
                     android.widget.Toast.makeText(context,"Добавь виджет через меню «Виджеты» лаунчера",android.widget.Toast.LENGTH_LONG).show()
                 } else {
-                    val defaults = WidgetSettingsStore.read(context, -1, item.first)
-                    WidgetSettingsStore.write(context, -1, defaults.copy(title=if(index==3) customText else item.first, backgroundAlpha=backgroundAlpha.toInt(), cornerRadiusDp=radius.toInt(), autoSync=autoSync))
-                    val accepted = manager.requestPinAppWidget(android.content.ComponentName(context,item.third), null, null)
+                    val callbackIntent = android.content.Intent(context, PoiPaperWidgetPinReceiver::class.java).apply {
+                        action = "com.codewall.widget.PINNED"
+                        putExtra("widget_title", if(index==3) customText else item.first)
+                        putExtra("widget_subtitle", item.second)
+                        putExtra("widget_background", 0xCC101827.toInt())
+                        putExtra("widget_foreground", 0xFFF4F7FF.toInt())
+                        putExtra("widget_accent", prefs.colorInt)
+                        putExtra("widget_alpha", backgroundAlpha.toInt())
+                        putExtra("widget_radius", radius.toInt())
+                        putExtra("widget_auto_sync", autoSync)
+                    }
+                    val callback = android.app.PendingIntent.getBroadcast(context, item.third.name.hashCode(), callbackIntent, android.app.PendingIntent.FLAG_UPDATE_CURRENT or android.app.PendingIntent.FLAG_MUTABLE)
+                    val accepted = manager.requestPinAppWidget(android.content.ComponentName(context,item.third), null, callback)
                     if (!accepted) android.widget.Toast.makeText(context,"Лаунчер не принял запрос. Добавь PoiPaper через меню виджетов.",android.widget.Toast.LENGTH_LONG).show()
                 }
             }, colors=ButtonDefaults.buttonColors(containerColor=StudioAccent.copy(.22f))) {
