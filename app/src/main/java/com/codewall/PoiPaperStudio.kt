@@ -594,7 +594,7 @@ fun PoiPaperStudio(prefs:Prefs,onApplyWallpaper:()->Unit,onStopWallpaper:()->Uni
             Spacer(Modifier.weight(1f))
             Text((previewProgress*100).toInt().toString()+"%",color=StudioAccent,fontSize=10.sp,fontWeight=FontWeight.Bold)
         }
-        LinearProgressIndicator(progress={previewProgress},modifier=Modifier.fillMaxWidth().height(5.dp).clip(CircleShape),color=StudioAccent,trackColor=StudioLine)
+        LinearProgressIndicator(progress=previewProgress,modifier=Modifier.fillMaxWidth().height(5.dp).clip(CircleShape),color=StudioAccent,trackColor=StudioLine)
         Text("СЦЕНА ЭКРАНА БЛОКИРОВКИ",color=StudioMuted,fontSize=10.sp,fontWeight=FontWeight.Bold)
         Text("Выбери отдельную фигуру или эффект для Lock Screen.",color=StudioMuted,fontSize=10.sp)
         Column(verticalArrangement=Arrangement.spacedBy(5.dp)) {
