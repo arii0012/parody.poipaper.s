@@ -63,7 +63,7 @@ fun PoiPaperStudio(prefs:Prefs,onApplyWallpaper:()->Unit,onOpenBrush:()->Unit,on
     val dockWidth by animateDpAsState(if(expanded) 250.dp else 66.dp,spring(dampingRatio=.72f,stiffness=380f),label="dock-width")
     Box(Modifier.fillMaxSize().background(StudioBg)) {
         AmbientStudioBackground()
-        Column(Modifier.fillMaxSize().padding(start=if(dock=="Слева")82.dp else 16.dp,end=16.dp,top=18.dp,bottom=16.dp)) {
+        Column(Modifier.fillMaxSize().padding(start=if(dock=="Слева")if(expanded)266.dp else 82.dp else 16.dp,end=if(dock=="Справа")if(expanded)266.dp else 82.dp else 16.dp,top=18.dp,bottom=if(dock=="Снизу")100.dp else 16.dp)) {
             Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
                 ElectricPoiLogo(Modifier.size(190.dp,48.dp),color)
                 Spacer(Modifier.weight(1f))
