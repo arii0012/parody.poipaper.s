@@ -11,7 +11,6 @@ import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.min
 import kotlin.math.sin
-import java.util.Random
 
 data class PoiCharacter(val id:String,val universe:String,val name:String,val hue:Float)
 
@@ -53,7 +52,6 @@ object CharacterArt {
         if(w<=0f||h<=0f)return
         val entry=CharacterCatalog.find(id)
         val seed=id.hashCode()
-        val random=Random(seed.toLong())
         val hue=entry?.hue ?: 190f
         val accent=Color.HSVToColor(floatArrayOf(hue,.78f,.98f))
         val second=Color.HSVToColor(floatArrayOf((hue+145f)%360f,.68f,.9f))
@@ -88,7 +86,7 @@ object CharacterArt {
         p.color=0xFFFFD9C7.toInt()
         c.drawOval(RectF(cx-headR*.76f,cy-headR,cx+headR*.76f,cy+headR*1.02f),p)
         val hairStyle=abs(seed)%4
-        p.color=Color.HSVToColor(floatArrayOf(hue+((seed ushr 4)%55),.42f,.18f))
+        p.color=Color.HSVToColor(floatArrayOf((hue+((seed ushr 4)%55))%360f,.42f,.18f))
         val hair=Path()
         hair.moveTo(cx-headR*.8f,cy-headR*.1f)
         when(hairStyle){
