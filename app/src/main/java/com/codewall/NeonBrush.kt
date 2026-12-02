@@ -163,6 +163,12 @@ class NeonBrush {
         dirty = true
     }
 
+    fun hasActiveFade(nowMillis: Long = System.currentTimeMillis()): Boolean {
+        return strokes.any { stroke ->
+            stroke.lifetimeMs > 0L && nowMillis - stroke.createdAt < stroke.lifetimeMs
+        }
+    }
+
     private fun rebuild(width: Float, height: Float) {
         val next = ArrayList<Built>(strokes.size)
         val baseUnit = min(width, height) * 0.0045f
