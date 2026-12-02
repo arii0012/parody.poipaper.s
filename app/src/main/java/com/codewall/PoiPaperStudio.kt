@@ -111,7 +111,7 @@ fun PoiPaperStudio(prefs:Prefs,onApplyWallpaper:()->Unit,onStopWallpaper:()->Uni
                         2 -> StudioShapeLibrary(prefs)
                         3 -> StudioTextStudio(prefs,onOpenEditor,onOpenBrush)
                         4 -> StudioShaderLibrary(prefs)
-                        5 -> StudioCouple()
+                        5 -> StudioCouple(prefs)
                         6 -> StudioPreview(prefs)
                         else -> StudioSettings(dock,{dock=it;prefs.sp.edit().putString("studio_dock",it).apply()},blur,{blur=it;prefs.sp.edit().putFloat("studio_blur",it).apply()},alpha,{alpha=it;prefs.sp.edit().putFloat("studio_alpha",it).apply()},radius,{radius=it;prefs.sp.edit().putFloat("studio_radius",it).apply()},iconSize,{iconSize=it;prefs.sp.edit().putFloat("studio_icon",it).apply()},autoHide,{autoHide=it;prefs.sp.edit().putFloat("studio_hide",it).apply()},onOpenLayout)
                     }
@@ -468,11 +468,65 @@ fun PoiPaperStudio(prefs:Prefs,onApplyWallpaper:()->Unit,onStopWallpaper:()->Uni
 @Composable private fun StudioSimple(title:String,description:String,onOpen:()->Unit) {
     StudioCard{Text(title,color=StudioText,fontSize=17.sp,fontWeight=FontWeight.Bold);Text(description,color=StudioMuted,fontSize=12.sp);Button(onClick=onOpen){Text("Открыть холст")};Text("Anime · Manga · Pixel · ASCII · Dither · Glitch · Hologram",color=StudioAccent,fontSize=11.sp)}
 }
-@Composable private fun StudioCouple() {
-    StudioCard{
+@Composable private fun StudioCouple(prefs:Prefs) {
+    var enabled by rememberSaveable { mutableStateOf(prefs.pair) }
+    var duration by rememberSaveable { mutableFloatStateOf(prefs.pairDur) }
+    var ease by rememberSaveable { mutableIntStateOf(prefs.pairEase) }
+    var style by rememberSaveable { mutableIntStateOf(prefs.pairStyle) }
+    var lockScale by rememberSaveable { mutableFloatStateOf(prefs.lockScale) }
+    var lockSpeed by rememberSaveable { mutableFloatStateOf(prefs.lockSpeed) }
+    var lockBright by rememberSaveable { mutableFloatStateOf(prefs.lockBright) }
+    var lockColorOn by rememberSaveable { mutableStateOf(prefs.lockColorOn) }
+    var lockColor by rememberSaveable { mutableIntStateOf(prefs.lockColor) }
+    StudioCard {
         Text("Парные обои 2.0",color=StudioText,fontSize=17.sp,fontWeight=FontWeight.Bold)
-        Row(horizontalArrangement=Arrangement.spacedBy(10.dp)){listOf("Левый экран","Правый экран").forEach{label->Column(Modifier.weight(1f),horizontalAlignment=Alignment.CenterHorizontally){Box(Modifier.fillMaxWidth().aspectRatio(.55f).clip(RoundedCornerShape(20.dp)).background(Brush.linearGradient(listOf(Color(0xFF152A54),Color(0xFF6D3C92),StudioBg))),contentAlignment=Alignment.Center){Text("✦",color=Color.White,fontSize=30.sp)};Text(label,color=StudioMuted,fontSize=10.sp)}}}
-        Text("Единый холст · бесшовное разделение · QR-синхронизация",color=StudioMuted,fontSize=11.sp)
+        Text("Плавный переход между экраном блокировки и рабочим столом.",color=StudioMuted,fontSize=10.sp)
+        Row(verticalAlignment=Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("Парный режим",color=StudioText,fontSize=12.sp)
+                Text("Сохраняет отдельные параметры для двух состояний.",color=StudioMuted,fontSize=10.sp)
+            }
+            Switch(enabled,{enabled=it;prefs.pair=it})
+        }
+        Row(horizontalArrangement=Arrangement.spacedBy(10.dp)) {
+            listOf("LOCK","HOME").forEachIndexed { i,label ->
+                Column(Modifier.weight(1f),horizontalAlignment=Alignment.CenterHorizontally) {
+                    Box(Modifier.fillMaxWidth().aspectRatio(.62f).clip(RoundedCornerShape(18.dp)).background(Brush.linearGradient(if(i==0)listOf(Color(0xFF162E58),Color(0xFF5B3D87),StudioBg) else listOf(Color(0xFF0D3B43),Color(0xFF274C7C),StudioBg))),contentAlignment=Alignment.Center) {
+                        Text(if(i==0)"◒" else "✦",color=Color.White,fontSize=28.sp)
+                    }
+                    Text(label,color=StudioMuted,fontSize=10.sp)
+                }
+            }
+        }
+        Text("Стиль перехода",color=StudioMuted,fontSize=11.sp)
+        Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(5.dp)) {
+            listOf("Crossfade","Zoom","Slide","Flash").forEachIndexed { i,name ->
+                FilterChip(style==i,{style=i;prefs.pairStyle=i},{Text(name,fontSize=10.sp)})
+            }
+        }
+        Text("Кривая анимации",color=StudioMuted,fontSize=11.sp)
+        Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(5.dp)) {
+            listOf("Smooth","Ease Out","Elastic","Cut").forEachIndexed { i,name ->
+                FilterChip(ease==i,{ease=i;prefs.pairEase=i},{Text(name,fontSize=10.sp)})
+            }
+        }
+        StudioValue("Длительность перехода",(duration-.2f)/3.8f,{duration=.2f+it*3.8f;prefs.pairDur=duration},StudioAccent,"${"%.1f".format(duration)} s")
+        Text("ПАРАМЕТРЫ LOCK",color=StudioMuted,fontSize=10.sp,fontWeight=FontWeight.Bold)
+        StudioValue("Масштаб блокировки",lockScale/2f,{lockScale=it*2f;prefs.lockScale=lockScale},StudioAccent)
+        StudioValue("Скорость блокировки",lockSpeed/3f,{lockSpeed=it*3f;prefs.lockSpeed=lockSpeed},StudioAccent)
+        StudioValue("Яркость блокировки",lockBright,{lockBright=it;prefs.lockBright=lockBright},StudioAccent)
+        Row(verticalAlignment=Alignment.CenterVertically) {
+            Text("Отдельный цвет для LOCK",color=StudioMuted,fontSize=11.sp)
+            Spacer(Modifier.weight(1f))
+            Switch(lockColorOn,{lockColorOn=it;prefs.lockColorOn=it})
+        }
+        if(lockColorOn) {
+            Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(7.dp)) {
+                (Prefs.PALETTE+Prefs.PALETTE2).forEach { colorValue ->
+                    Box(Modifier.size(25.dp).clip(CircleShape).background(Color(colorValue)).border(if(lockColor==colorValue)2.dp else 0.dp,Color.White,CircleShape).clickable { lockColor=colorValue;prefs.lockColor=colorValue })
+                }
+            }
+        }
     }
 }
 @Composable private fun StudioPreview(prefs:Prefs) {
