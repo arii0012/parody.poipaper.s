@@ -65,6 +65,7 @@ class MainActivity : Activity() {
             PoiPaperStudio(
                 prefs = p,
                 onApplyWallpaper = { applyWallpaper() },
+                onStopWallpaper = { restorePrevious() },
                 onOpenBrush = { startActivity(Intent(this, BrushActivity::class.java)) },
                 onOpenLayout = { startActivity(Intent(this, LayoutActivity::class.java)) }
             )
