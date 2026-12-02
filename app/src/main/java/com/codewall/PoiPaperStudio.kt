@@ -1,0 +1,250 @@
+
+package com.codewall
+
+import android.graphics.Color as AndroidColor
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.*
+import androidx.compose.foundation.*
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.*
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.*
+import androidx.compose.ui.draw.*
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.*
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.*
+import kotlin.math.*
+
+private val StudioBg = Color(0xFF080B12)
+private val StudioPanel = Color(0xCC151B29)
+private val StudioLine = Color(0x36FFFFFF)
+private val StudioText = Color(0xFFF2F5FF)
+private val StudioMuted = Color(0xFF929CB2)
+private val StudioAccent = Color(0xFF9B8CFF)
+private data class StudioNav(val title:String,val icon:String,val badge:String="")
+
+@Composable
+fun PoiPaperStudio(prefs:Prefs,onApplyWallpaper:()->Unit,onOpenBrush:()->Unit,onOpenLayout:()->Unit) {
+    val nav=remember { listOf(StudioNav("Холст и Сцена","◈"),StudioNav("Персонажи","✧","23"),StudioNav("100+ Фигур и Пачки","◇","100+"),StudioNav("Фото и Стили","▧"),StudioNav("Шейдеры и Частицы","⌁"),StudioNav("Парные обои 2.0","∞"),StudioNav("3D-Предпросмотр","▣"),StudioNav("Виджеты и UI","⚙")) }
+    var page by rememberSaveable { mutableIntStateOf(0) }
+    var expanded by rememberSaveable { mutableStateOf(false) }
+    var query by rememberSaveable { mutableStateOf("") }
+    var pro by rememberSaveable { mutableStateOf(false) }
+    var hue by rememberSaveable { mutableFloatStateOf(145f) }
+    var sat by rememberSaveable { mutableFloatStateOf(.78f) }
+    var light by rememberSaveable { mutableFloatStateOf(1f) }
+    var channel by rememberSaveable { mutableIntStateOf(0) }
+    var intensity by rememberSaveable { mutableFloatStateOf(.72f) }
+    var speed by rememberSaveable { mutableFloatStateOf(.55f) }
+    var preset by rememberSaveable { mutableIntStateOf(0) }
+    var running by rememberSaveable { mutableStateOf(false) }
+    var dock by rememberSaveable { mutableStateOf(prefs.sp.getString("studio_dock","Слева") ?: "Слева") }
+    var blur by rememberSaveable { mutableFloatStateOf(prefs.sp.getFloat("studio_blur",18f)) }
+    var alpha by rememberSaveable { mutableFloatStateOf(prefs.sp.getFloat("studio_alpha",.78f)) }
+    var radius by rememberSaveable { mutableFloatStateOf(prefs.sp.getFloat("studio_radius",24f)) }
+    var iconSize by rememberSaveable { mutableFloatStateOf(prefs.sp.getFloat("studio_icon",22f)) }
+    var autoHide by rememberSaveable { mutableFloatStateOf(prefs.sp.getFloat("studio_hide",0f)) }
+    val haptic=LocalHapticFeedback.current
+    val color=remember(hue,sat,light) { Color(AndroidColor.HSVToColor(floatArrayOf(hue,sat,light))) }
+    val dockWidth by animateDpAsState(if(expanded) 250.dp else 66.dp,spring(dampingRatio=.72f,stiffness=380f),label="dock-width")
+    Box(Modifier.fillMaxSize().background(StudioBg)) {
+        AmbientStudioBackground()
+        Column(Modifier.fillMaxSize().padding(start=if(dock=="Слева")82.dp else 16.dp,end=16.dp,top=18.dp,bottom=16.dp)) {
+            Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
+                ElectricPoiLogo(Modifier.size(190.dp,48.dp),color)
+                Spacer(Modifier.weight(1f))
+                Text(if(running)"● LIVE" else "STUDIO",color=StudioMuted,fontSize=10.sp,modifier=Modifier.clip(CircleShape).background(Color.White.copy(.07f)).padding(10.dp))
+            }
+            Spacer(Modifier.height(18.dp))
+            Row(verticalAlignment=Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(nav[page].title,color=StudioText,fontSize=24.sp,fontWeight=FontWeight.Bold)
+                    Text("PoiPaper 5.0 · Ultimate Studio",color=StudioMuted,fontSize=12.sp)
+                }
+                Button(onClick={running=!running;haptic.performHapticFeedback(HapticFeedbackType.LongPress);if(running)onApplyWallpaper()},shape=RoundedCornerShape(15.dp),colors=ButtonDefaults.buttonColors(containerColor=color.copy(.24f))) {
+                    Text(if(running)"Остановить" else "Запустить обои",color=StudioText,fontSize=11.sp)
+                }
+            }
+            Spacer(Modifier.height(14.dp))
+            Row(Modifier.fillMaxWidth().weight(1f),horizontalArrangement=Arrangement.spacedBy(12.dp)) {
+                Column(Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState())) {
+                    when(page) {
+                        0 -> StudioScene(color,hue,sat,light,channel,{hue=it;haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)},{sat=it},{light=it},{channel=it},intensity,{intensity=it},speed,{speed=it},pro,{pro=it},onApplyWallpaper,onOpenBrush)
+                        1 -> StudioCatalog("Персонажи · 23 вселенные",listOf("One Piece","Vinland Saga","Hell's Paradise","Yosuga no Sora","Jujutsu Kaisen","Demon Slayer","Naruto","Bleach","Solo Leveling","Mob Psycho 100","Hunter × Hunter","Fullmetal Alchemist","Re:Zero","Attack on Titan","Chainsaw Man","Tokyo Ghoul","JoJo","Berserk","Evangelion","Code Geass","Death Note","Fate","Cinema & Cyberpunk"),query,{query=it})
+                        2 -> StudioCatalog("100+ фигур и пачки",listOf("Космос","Сакральная геометрия","Математические кривые","Природа и органика","Аниме и мистика","Спиральная галактика","Тессеракт","Мандала + частицы","Персонаж + аура"),query,{query=it})
+                        3 -> StudioSimple("Фото и Стили","Импорт фото, маски фигур и 7 художественных стилей будут подключены к слоям в следующих этапах.",onOpenBrush)
+                        4 -> StudioCatalog("Шейдерная библиотека",listOf("Curl Noise Flow","Color ASCII","Monochrome ASCII","ASCII Vortex","Bayer Dither","Liquid Ether","Pixel Blast","Prismatic Burst","Gradient Blinds","Faulty Terminal","Light Rays","Galaxy","Dark Veil","Fluid Glass"),query,{query=it})
+                        5 -> StudioCouple()
+                        6 -> StudioPreview()
+                        else -> StudioSettings(dock,{dock=it;prefs.sp.edit().putString("studio_dock",it).apply()},blur,{blur=it;prefs.sp.edit().putFloat("studio_blur",it).apply()},alpha,{alpha=it;prefs.sp.edit().putFloat("studio_alpha",it).apply()},radius,{radius=it;prefs.sp.edit().putFloat("studio_radius",it).apply()},iconSize,{iconSize=it;prefs.sp.edit().putFloat("studio_icon",it).apply()},autoHide,{autoHide=it;prefs.sp.edit().putFloat("studio_hide",it).apply()},onOpenLayout)
+                    }
+                }
+                if(page==0) Column(Modifier.width(140.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
+                    Text("ПРЕСЕТЫ",color=StudioMuted,fontSize=10.sp,fontWeight=FontWeight.Bold)
+                    listOf("Aurora","Neon Pulse","Deep Space","Liquid Glass","Mono Bloom").forEachIndexed { i,name -> StudioPreset(name,preset==i,color){preset=i;hue=listOf(145f,280f,215f,185f,0f)[i];sat=if(i==4)0f else .8f} }
+                }
+            }
+        }
+        val alignment=when(dock){"Справа"->Alignment.CenterEnd;"Снизу"->Alignment.BottomCenter;else->Alignment.CenterStart}
+        StudioDock(nav,page,expanded,dockWidth,blur,alpha,radius,iconSize,alignment,{expanded=!expanded;haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)},{page=it;expanded=false;query=""})
+    }
+}
+
+@Composable private fun AmbientStudioBackground() {
+    val t=rememberInfiniteTransition(label="ambient")
+    val phase by t.animateFloat(0f,1f,infiniteRepeatable(tween(9000),RepeatMode.Reverse),label="phase")
+    Canvas(Modifier.fillMaxSize()) {
+        val x=size.width*(.72f+.08f*sin(phase*6.28f));val y=size.height*(.2f+.05f*cos(phase*6.28f))
+        drawCircle(Brush.radialGradient(listOf(Color(0x302E73FF),Color.Transparent),Offset(x,y),size.minDimension*.7f),size.minDimension*.7f,Offset(x,y))
+        drawCircle(Brush.radialGradient(listOf(Color(0x2220D6A1),Color.Transparent),Offset(size.width*.1f,size.height*.8f),size.minDimension*.5f),size.minDimension*.5f,Offset(size.width*.1f,size.height*.8f))
+    }
+}
+@Composable private fun StudioDock(items:List<StudioNav>,selected:Int,expanded:Boolean,width:androidx.compose.ui.unit.Dp,blur:Float,alpha:Float,radius:Float,iconSize:Float,alignment:Alignment,onToggle:()->Unit,onSelect:(Int)->Unit) {
+    val horizontal=alignment==Alignment.BottomCenter
+    Box(Modifier.fillMaxSize()) {
+        Column(Modifier.align(alignment).padding(8.dp).width(if(horizontal)width.coerceAtMost(330.dp) else width).heightIn(max=650.dp)
+            .shadow(24.dp,RoundedCornerShape(radius.dp)).clip(RoundedCornerShape(radius.dp))
+            .background(StudioPanel.copy(alpha=alpha.coerceIn(.35f,.96f))).blur(blur.coerceIn(0f,30f).dp)
+            .border(1.dp,Brush.linearGradient(listOf(Color.White.copy(.34f),Color.White.copy(.04f),StudioAccent.copy(.3f))),RoundedCornerShape(radius.dp)).padding(8.dp),
+            verticalArrangement=Arrangement.spacedBy(5.dp)) {
+            Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.Center) {
+                Box(Modifier.size(42.dp).clip(CircleShape).background(Color.White.copy(.1f)).clickable(onClick=onToggle),contentAlignment=Alignment.Center){Text(if(expanded)"‹" else "☰",color=StudioText,fontSize=iconSize.sp)}
+                if(expanded){Spacer(Modifier.width(8.dp));Text("POIPAPER STUDIO",color=StudioText,fontSize=10.sp,fontWeight=FontWeight.Bold)}
+            }
+            if(horizontal) Row(Modifier.horizontalScroll(rememberScrollState())){items.forEachIndexed{i,s->StudioDockItem(s,i==selected,true,iconSize){onSelect(i)}}}
+            else items.forEachIndexed{i,s->StudioDockItem(s,i==selected,expanded,iconSize){onSelect(i)}}
+        }
+    }
+}
+@Composable private fun StudioDockItem(item:StudioNav,active:Boolean,expanded:Boolean,size:Float,onClick:()->Unit) {
+    val a by animateFloatAsState(if(active)1f else 0f,spring(dampingRatio=.72f,stiffness=380f),label="dock-active")
+    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Color.White.copy(.11f*a)).clickable(onClick=onClick).padding(horizontal=10.dp,vertical=11.dp),verticalAlignment=Alignment.CenterVertically) {
+        Text(item.icon,color=if(active)Color.White else StudioMuted,fontSize=size.sp)
+        if(expanded){Spacer(Modifier.width(10.dp));Text(item.title,color=if(active)StudioText else StudioMuted,fontSize=11.sp,maxLines=1,overflow=TextOverflow.Ellipsis,modifier=Modifier.weight(1f));if(item.badge.isNotEmpty())Text(item.badge,color=StudioAccent,fontSize=9.sp)}
+    }
+}
+@Composable private fun ElectricPoiLogo(modifier:Modifier,color:Color) {
+    val t=rememberInfiniteTransition(label="electric")
+    val phase by t.animateFloat(0f,1f,infiniteRepeatable(tween(1300),RepeatMode.Restart),label="electric-phase")
+    Canvas(modifier){drawIntoCanvas{c->
+        val p=android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply{textSize=31.dp.toPx();typeface=android.graphics.Typeface.create("sans-serif-black",1);this.color=AndroidColor.WHITE;setShadowLayer(13.dp.toPx(),0f,0f,color.copy(alpha=.9f).toArgb())}
+        c.nativeCanvas.drawText("PoiPaper",2.dp.toPx(),size.height*.72f,p)
+        val bolt=android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply{this.color=color.copy(alpha=.9f).toArgb();strokeWidth=1.5.dp.toPx();style=android.graphics.Paint.Style.STROKE;setShadowLayer(6.dp.toPx(),0f,0f,this.color)}
+        val path=android.graphics.Path()
+        repeat(6){i->val x=(size.width*((i*.17f+phase*.8f)%1f)).coerceIn(2f,size.width-2f);path.moveTo(x,4.dp.toPx());path.lineTo(x+3.dp.toPx(),13.dp.toPx());path.lineTo(x-2.dp.toPx(),18.dp.toPx());path.lineTo(x+5.dp.toPx(),26.dp.toPx())}
+        c.nativeCanvas.drawPath(path,bolt)
+    }}
+}
+@Composable private fun StudioCard(content:@Composable ColumnScope.()->Unit) {
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(StudioPanel).border(1.dp,StudioLine,RoundedCornerShape(22.dp)).padding(15.dp),verticalArrangement=Arrangement.spacedBy(7.dp),content=content)
+}
+@Composable private fun StudioScene(color:Color,hue:Float,sat:Float,light:Float,channel:Int,onHue:(Float)->Unit,onSat:(Float)->Unit,onLight:(Float)->Unit,onChannel:(Int)->Unit,intensity:Float,onIntensity:(Float)->Unit,speed:Float,onSpeed:(Float)->Unit,pro:Boolean,onPro:(Boolean)->Unit,onApply:()->Unit,onBrush:()->Unit) {
+    Column(verticalArrangement=Arrangement.spacedBy(12.dp)) {
+        StudioCard {
+            Text("Живой холст",color=StudioText,fontSize=17.sp,fontWeight=FontWeight.Bold)
+            Text("3D COLOR SPHERE · цвет / Bloom / тень",color=StudioMuted,fontSize=11.sp)
+            Row(verticalAlignment=Alignment.CenterVertically) {
+                StudioColorSphere(color,onSat,onLight,Modifier.size(145.dp))
+                Column(Modifier.weight(1f)) {
+                    Text("Основной цвет",color=StudioText,fontWeight=FontWeight.SemiBold)
+                    Text("#%02X%02X%02X".format((color.red*255).toInt(),(color.green*255).toInt(),(color.blue*255).toInt()),color=StudioMuted,fontSize=11.sp)
+                    Row { listOf("Цвет","Bloom","Тень").forEachIndexed{i,s->FilterChip(channel==i,{onChannel(i)},{Text(s,fontSize=9.sp)})} }
+                }
+            }
+            Text("Hue",color=StudioMuted,fontSize=11.sp);Slider(hue,onHue,valueRange=0f..360f)
+            Text("Насыщенность",color=StudioMuted,fontSize=11.sp);Slider(sat,onSat)
+            Text("Яркость",color=StudioMuted,fontSize=11.sp);Slider(light,onLight,valueRange=.15f..1f)
+            Row(verticalAlignment=Alignment.CenterVertically){Text("Было",color=StudioMuted,fontSize=11.sp);Box(Modifier.padding(horizontal=7.dp).size(18.dp).clip(CircleShape).background(Color(0xFF4DFF88)));Text("Стало",color=StudioMuted,fontSize=11.sp);Box(Modifier.padding(start=7.dp).size(18.dp).clip(CircleShape).background(color));Spacer(Modifier.weight(1f));Text("Pipette",color=StudioAccent,fontSize=11.sp)}
+        }
+        StudioCard {
+            Text("Easy / Pro Studio",color=StudioText,fontSize=16.sp,fontWeight=FontWeight.Bold)
+            StudioValue("Интенсивность",intensity,onIntensity,color);StudioValue("Скорость",speed,onSpeed,color)
+            Row(verticalAlignment=Alignment.CenterVertically){Text(if(pro)"Глубокая настройка Pro" else "Простая настройка Easy",color=StudioText);Spacer(Modifier.weight(1f));Switch(pro,onPro)}
+            AnimatedVisibility(pro){Column {
+                Text("Координаты X / Y / Z",color=StudioAccent,fontSize=12.sp);Text("Pitch / Yaw / Roll · масштаб по осям",color=StudioMuted,fontSize=11.sp)
+                Text("Фаза · амплитуда · прозрачность · Bloom",color=StudioMuted,fontSize=11.sp)
+                Text("BlendMode: Screen · Add · Overlay · Multiply",color=StudioMuted,fontSize=10.sp)
+                Text("Триггеры: гироскоп · касания · звук · заряд",color=StudioMuted,fontSize=10.sp)
+            }}
+            Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){OutlinedButton(onClick=onBrush){Text("Рисовать")};Button(onClick=onApply){Text("Применить")}}
+        }
+        StudioCard {
+            Text("Color Pill Switcher",color=StudioText,fontWeight=FontWeight.Bold)
+            Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+                val palettes=listOf(listOf(Color(0xFF00F5A0),Color(0xFF00D9F5)),listOf(Color(0xFF8A5CFF),Color(0xFFFF65C3)),listOf(Color(0xFFFFB347),Color(0xFFFF416C)),listOf(Color(0xFF1E3C72),Color(0xFF2A5298)),listOf(Color.White,Color.Gray))
+                palettes.forEachIndexed{i,p->Column(Modifier.width(75.dp).clickable{onHue(listOf(160f,285f,15f,215f,0f)[i]);onSat(if(i==4)0f else .8f)}){Box(Modifier.fillMaxWidth().height(36.dp).clip(RoundedCornerShape(10.dp)).background(Brush.linearGradient(p)));Text(listOf("Aurora","Anime","Flame","Ocean","Mono")[i],color=StudioMuted,fontSize=10.sp)}}
+            }
+        }
+    }
+}
+@Composable private fun StudioColorSphere(color:Color,onSat:(Float)->Unit,onLight:(Float)->Unit,modifier:Modifier) {
+    var point by remember{mutableStateOf(Offset(.7f,.28f))};val h=LocalHapticFeedback.current
+    Canvas(modifier.pointerInput(Unit){detectDragGestures{change,_->val x=(change.position.x/size.width).coerceIn(0f,1f);val y=(change.position.y/size.height).coerceIn(0f,1f);point=Offset(x,y);onSat(x);onLight((1f-y*.72f).coerceIn(.15f,1f));h.performHapticFeedback(HapticFeedbackType.TextHandleMove)}}){
+        val d=min(size.width,size.height)*.86f;val center=Offset(size.width/2,size.height/2)
+        drawCircle(Color.Black.copy(.5f),d*.48f,Offset(center.x,center.y+7.dp.toPx()))
+        drawCircle(Brush.radialGradient(listOf(Color.White.copy(.78f),color,Color(0xFF171827),Color.Black),Offset(size.width*.35f,size.height*.25f),d*.75f),d/2,center)
+        drawCircle(Color.White.copy(.7f),5.dp.toPx(),Offset(size.width*point.x,size.height*point.y))
+        drawCircle(Color.White.copy(.2f),12.dp.toPx(),Offset(size.width*point.x,size.height*point.y),style=Stroke(2.dp.toPx()))
+    }
+}
+@Composable private fun StudioValue(label:String,v:Float,onChange:(Float)->Unit,color:Color) {
+    Row(verticalAlignment=Alignment.CenterVertically){Text(label,color=StudioMuted,fontSize=11.sp);Spacer(Modifier.weight(1f));Text("${(v*100).toInt()}%",color=StudioText,fontSize=10.sp)}
+    Slider(v,onChange,colors=SliderDefaults.colors(activeTrackColor=color,thumbColor=Color.White))
+}
+@Composable private fun StudioPreset(name:String,active:Boolean,color:Color,onClick:()->Unit) {
+    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(if(active)color.copy(.18f) else StudioPanel).border(1.dp,if(active)color.copy(.55f) else StudioLine,RoundedCornerShape(14.dp)).clickable(onClick=onClick).padding(9.dp),verticalAlignment=Alignment.CenterVertically){Box(Modifier.size(8.dp).clip(CircleShape).background(color));Spacer(Modifier.width(7.dp));Text(name,color=StudioText,fontSize=10.sp,maxLines=1,overflow=TextOverflow.Ellipsis)}
+}
+@Composable private fun StudioCatalog(title:String,entries:List<String>,query:String,onQuery:(String)->Unit) {
+    Column(verticalArrangement=Arrangement.spacedBy(10.dp)){
+        StudioCard{Text(title,color=StudioText,fontSize=17.sp,fontWeight=FontWeight.Bold);BasicTextField(query,onQuery,modifier=Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color.White.copy(.07f)).padding(13.dp),singleLine=true,textStyle=androidx.compose.ui.text.TextStyle(color=StudioText,fontSize=13.sp),decorationBox={inner->if(query.isEmpty())Text("⌕  Быстрый поиск…",color=StudioMuted);inner()})}
+        entries.filter{it.contains(query,true)}.forEachIndexed{i,s->StudioPreset(s,false,listOf(StudioAccent,Color(0xFF48D9C1),Color(0xFFFF8FC7))[i%3]){}}
+    }
+}
+@Composable private fun StudioSimple(title:String,description:String,onOpen:()->Unit) {
+    StudioCard{Text(title,color=StudioText,fontSize=17.sp,fontWeight=FontWeight.Bold);Text(description,color=StudioMuted,fontSize=12.sp);Button(onClick=onOpen){Text("Открыть холст")};Text("Anime · Manga · Pixel · ASCII · Dither · Glitch · Hologram",color=StudioAccent,fontSize=11.sp)}
+}
+@Composable private fun StudioCouple() {
+    StudioCard{
+        Text("Парные обои 2.0",color=StudioText,fontSize=17.sp,fontWeight=FontWeight.Bold)
+        Row(horizontalArrangement=Arrangement.spacedBy(10.dp)){listOf("Левый экран","Правый экран").forEach{label->Column(Modifier.weight(1f),horizontalAlignment=Alignment.CenterHorizontally){Box(Modifier.fillMaxWidth().aspectRatio(.55f).clip(RoundedCornerShape(20.dp)).background(Brush.linearGradient(listOf(Color(0xFF152A54),Color(0xFF6D3C92),StudioBg))),contentAlignment=Alignment.Center){Text("✦",color=Color.White,fontSize=30.sp)};Text(label,color=StudioMuted,fontSize=10.sp)}}}
+        Text("Единый холст · бесшовное разделение · QR-синхронизация",color=StudioMuted,fontSize=11.sp)
+    }
+}
+@Composable private fun StudioPreview() {
+    StudioCard{
+        Text("3D-Предпросмотр",color=StudioText,fontSize=17.sp,fontWeight=FontWeight.Bold)
+        Canvas(Modifier.fillMaxWidth().height(190.dp)){
+            val w=size.width;val h=size.height;val path=Path().apply{moveTo(w*.16f,h*.12f);lineTo(w*.84f,h*.12f);lineTo(w*.84f,h*.72f);lineTo(w*.16f,h*.72f);close()}
+            drawPath(path,Brush.linearGradient(listOf(Color(0xFF183D66),Color(0xFF6D3C92),StudioBg)));drawPath(path,Color(0xFF8995AC),style=Stroke(4.dp.toPx()))
+            drawRect(Color(0xFF8D9AB5),Offset(w*.48f,h*.72f),androidx.compose.ui.geometry.Size(w*.04f,h*.18f))
+            drawRoundRect(Color(0xFF68748B),Offset(w*.34f,h*.89f),androidx.compose.ui.geometry.Size(w*.32f,h*.035f),androidx.compose.ui.geometry.CornerRadius(6.dp.toPx()))
+        }
+        Text("3D-монитор и смартфон будут связаны с live-рендером на этапе 2.",color=StudioMuted,fontSize=11.sp)
+    }
+}
+@Composable private fun StudioSettings(dock:String,onDock:(String)->Unit,blur:Float,onBlur:(Float)->Unit,alpha:Float,onAlpha:(Float)->Unit,radius:Float,onRadius:(Float)->Unit,icon:Float,onIcon:(Float)->Unit,hide:Float,onHide:(Float)->Unit,onLayout:()->Unit) {
+    Column(verticalArrangement=Arrangement.spacedBy(12.dp)){
+        StudioCard{
+            Text("UI Customizer",color=StudioText,fontSize=17.sp,fontWeight=FontWeight.Bold)
+            Row(horizontalArrangement=Arrangement.spacedBy(5.dp)){listOf("Слева","Справа","Снизу").forEach{FilterChip(dock==it,{onDock(it)},{Text(it,fontSize=10.sp)})}}
+            StudioValue("Blur Radius · ${blur.toInt()} dp",blur/30f,{onBlur(it*30f)},StudioAccent)
+            StudioValue("Прозрачность",alpha,onAlpha,StudioAccent)
+            StudioValue("Скругление · ${(8+radius*24).toInt()} dp",radius,{onRadius(8+it*24)},StudioAccent)
+            StudioValue("Размер иконок",icon/36f,{onIcon(16+it*20)},StudioAccent)
+            StudioValue("Автоскрытие · ${hide.toInt()} сек",hide/60f,{onHide(it*60f)},StudioAccent)
+            Button(onClick=onLayout){Text("Разметка сцены")}
+        }
+        StudioCard{Text("Визуальная система",color=StudioText,fontWeight=FontWeight.Bold);Text("Стеклянные панели, spring-анимации, тактильная отдача и компактный режим просмотра.",color=StudioMuted,fontSize=11.sp)}
+    }
+}
