@@ -3,6 +3,7 @@ import android.content.Context
 import org.json.JSONObject
 
 class Prefs(ctx: Context, name: String = "cfg") {
+    private object ColorDefaults { const val CORE = -1 }
     val sp = ctx.getSharedPreferences(name, Context.MODE_PRIVATE)
     private fun si(k: String, d: Int) = sp.getInt(k, d)
     private fun sb(k: String, d: Boolean) = sp.getBoolean(k, d)
@@ -110,6 +111,12 @@ class Prefs(ctx: Context, name: String = "cfg") {
     var brushParticles: Boolean get() = sb("brushParticles", true); set(v) = pb("brushParticles", v)
     var brushColor: Int get() = si("brushColor", 0xFFFF2D6F.toInt()); set(v) = pi("brushColor", v)
     var brushWidth: Float get() = sf("brushWidth", 4f); set(v) = pf("brushWidth", v)
+    var brushCoreColor: Int get() = si("brushCoreColor", ColorDefaults.CORE); set(v) = pi("brushCoreColor", v)
+    var brushGlowColor: Int get() = si("brushGlowColor", brushColor); set(v) = pi("brushGlowColor", v)
+    var brushStyle: Int get() = si("brushStyle", 0); set(v) = pi("brushStyle", v)
+    var brushRainbow: Boolean get() = sb("brushRainbow", false); set(v) = pb("brushRainbow", v)
+    var brushLifetimeMs: Long get() = sp.getLong("brushLifetimeMs", 0L); set(v) { sp.edit().putLong("brushLifetimeMs", v.coerceAtLeast(0L)).apply() }
+    var brushSymmetry: Int get() = si("brushSymmetry", 1); set(v) = pi("brushSymmetry", v.coerceIn(1, 8))
     // 3D-модели
     var modelId: String get() = ss("modelId", "m:0"); set(v) = ps("modelId", v)
     var modelStyle: Int get() = si("modelStyle", 0); set(v) = pi("modelStyle", v)
