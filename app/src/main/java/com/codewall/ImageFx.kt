@@ -127,8 +127,6 @@ object ImageFx {
         if (effected !== photo && !photo.isRecycled) photo.recycle()
         if (mask == null) return effected
 
-        val result = Bitmap.createBitmap(outWidth, outHeight, Bitmap.Config.ARGB_8888)
-        val resultCanvas = Canvas(result)
         val scaledMask = if (mask.width == outWidth && mask.height == outHeight) {
             mask
         } else {
@@ -137,10 +135,21 @@ object ImageFx {
         val maskPixels = IntArray(outWidth * outHeight)
         scaledMask.getPixels(maskPixels, 0, outWidth, 0, 0, outWidth, outHeight)
 
+        val maskedPhoto = Bitmap.createBitmap(outWidth, outHeight, Bitmap.Config.ARGB_8888)
+        val maskedCanvas = Canvas(maskedPhoto)
+        maskedCanvas.drawBitmap(effected, 0f, 0f, null)
+        val destination = RectF(0f, 0f, outWidth.toFloat(), outHeight.toFloat())
+        val maskPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply {
+            xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_IN)
+        }
+        maskedCanvas.drawBitmap(scaledMask, null, destination, maskPaint)
+
+        val result = Bitmap.createBitmap(outWidth, outHeight, Bitmap.Config.ARGB_8888)
+        val resultCanvas = Canvas(result)
+
         if (shadowRadius > 0f) {
             val shadowPixels = IntArray(maskPixels.size) { index ->
-                val alpha = Color.alpha(maskPixels[index])
-                (alpha shl 24)
+                Color.alpha(maskPixels[index]) shl 24
             }
             val shadowBitmap = Bitmap.createBitmap(outWidth, outHeight, Bitmap.Config.ARGB_8888)
             shadowBitmap.setPixels(shadowPixels, 0, outWidth, 0, 0, outWidth, outHeight)
@@ -152,6 +161,8 @@ object ImageFx {
             resultCanvas.drawBitmap(shadowBitmap, offset, offset, shadowPaint)
             shadowBitmap.recycle()
         }
+
+        resultCanvas.drawBitmap(maskedPhoto, 0f, 0f, null)
 
         if (glowRadius > 0f || outlineWidth > 0f) {
             val edgePixels = IntArray(maskPixels.size)
@@ -185,18 +196,11 @@ object ImageFx {
                 }
                 resultCanvas.drawBitmap(edgeBitmap, 0f, 0f, glowPaint)
             }
-            resultCanvas.drawBitmap(effected, 0f, 0f, null)
             if (outlineWidth > 0f) resultCanvas.drawBitmap(edgeBitmap, 0f, 0f, Paint(Paint.ANTI_ALIAS_FLAG))
             edgeBitmap.recycle()
-        } else {
-            resultCanvas.drawBitmap(effected, 0f, 0f, null)
         }
 
-        val destination = RectF(0f, 0f, outWidth.toFloat(), outHeight.toFloat())
-        val maskPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply {
-            xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_IN)
-        }
-        resultCanvas.drawBitmap(scaledMask, null, destination, maskPaint)
+        maskedPhoto.recycle()
         if (scaledMask !== mask) scaledMask.recycle()
         if (!effected.isRecycled) effected.recycle()
         return result
