@@ -267,7 +267,15 @@ fun PoiPaperStudio(prefs:Prefs,onApplyWallpaper:()->Unit,onStopWallpaper:()->Uni
             val focusAlpha by animateFloatAsState(if(focused)1f else 0f,spring(dampingRatio=.7f,stiffness=420f),label="search-focus")
             BasicTextField(query,onQuery,interactionSource=interaction,modifier=Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color.White.copy(.07f+focusAlpha*.04f)).border(1.dp,StudioAccent.copy(focusAlpha),RoundedCornerShape(12.dp)).padding(13.dp),singleLine=true,textStyle=androidx.compose.ui.text.TextStyle(color=StudioText,fontSize=13.sp),decorationBox={inner->if(query.isEmpty())Text("⌕  Быстрый поиск…",color=StudioMuted);inner()})
         }
-        entries.filter{it.contains(query,true)}.forEachIndexed{i,s->StudioPreset(s,false,listOf(StudioAccent,Color(0xFF48D9C1),Color(0xFFFF8FC7))[i%3]){}}
+        entries.filter{it.contains(query,true)}.forEachIndexed{i,s->StudioCatalogEntry(s,i)}
+    }
+}
+@Composable private fun StudioCatalogEntry(name:String,index:Int) {
+    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(13.dp)).background(StudioPanel).border(1.dp,StudioLine,RoundedCornerShape(13.dp)).padding(horizontal=13.dp,vertical=12.dp),verticalAlignment=Alignment.CenterVertically) {
+        Box(Modifier.size(8.dp).clip(CircleShape).background(listOf(StudioAccent,Color(0xFF48D9C1),Color(0xFFFF8FC7))[index%3]))
+        Spacer(Modifier.width(10.dp))
+        Text(name,color=StudioText,fontSize=12.sp,modifier=Modifier.weight(1f))
+        Text("·",color=StudioMuted,fontSize=16.sp)
     }
 }
 @Composable private fun StudioSimple(title:String,description:String,onOpen:()->Unit) {
