@@ -22,7 +22,7 @@ import java.time.LocalDate
 
 class MainActivity : Activity() {
     private lateinit var p: Prefs
-    private lateinit var r: Renderer
+    private val r: Renderer by lazy(LazyThreadSafetyMode.NONE) { Renderer(this, p) }
     private lateinit var ui: Ui
     private lateinit var frame: FrameLayout
     private lateinit var content: LinearLayout
@@ -50,7 +50,7 @@ class MainActivity : Activity() {
     @Suppress("DEPRECATION")
     override fun onCreate(b: Bundle?) {
         super.onCreate(b)
-        p = Prefs(this); Skin.load(p); r = Renderer(this, p); ui = Ui(this)
+        p = Prefs(this); Skin.load(p); ui = Ui(this)
         if (b != null) { tab = b.getInt("tab"); sub = b.getInt("sub"); tsub = b.getInt("tsub") }
         window.statusBarColor = ui.BG; window.navigationBarColor = ui.BG
         if (Skin.isLight()) window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
@@ -86,7 +86,6 @@ class MainActivity : Activity() {
     override fun onResume() {
         super.onResume()
         p.sp.registerOnSharedPreferenceChangeListener(listener)
-        r.reload()
         pv?.invalidate()
         backdrop.running = p.uiAnim
         backdrop.invalidate()
