@@ -140,25 +140,42 @@ object GlbParser {
         return floatArrayOf(r00 * sx, r10 * sx, r20 * sx, 0f, r01 * sy, r11 * sy, r21 * sy, 0f, r02 * sz, r12 * sz, r22 * sz, 0f, tx, ty, tz, 1f)
     }
 
-    private fun viewInfo(cx: Ctx, acc: JSONObject, elem: Int): IntArray {
+    /** Проверяет границы accessor внутри bufferView и бинарного GLB до чтения байтов. */
+    private fun viewInfo(cx: Ctx, acc: JSONObject, elem: Int, count: Int): IntArray {
         val bv = acc.optInt("bufferView", -1)
-        if (bv < 0) throw ModelException("В .glb нет данных буфера.")
+        if (bv !in 0 until cx.views.length()) throw ModelException("В .glb указан неверный bufferView.")
         val view = cx.views.getJSONObject(bv)
-        val off = view.optInt("byteOffset", 0) + acc.optInt("byteOffset", 0)
+        if (view.optInt("buffer", 0) != 0) throw ModelException("Внешние буферы .glb не поддерживаются. Используй бинарный .glb.")
+        val viewOffset = view.optInt("byteOffset", 0)
+        val viewLength = view.optInt("byteLength", -1)
+        val accessorOffset = acc.optInt("byteOffset", 0)
         var stride = view.optInt("byteStride", 0)
         if (stride == 0) stride = elem
-        return intArrayOf(off, stride)
+        val alignment = if (elem == 12) 4 else elem
+        if (count <= 0 || viewOffset < 0 || viewLength < 0 || accessorOffset < 0 ||
+            stride < elem || stride % alignment != 0 || accessorOffset % alignment != 0)
+            throw ModelException("В .glb неверно описано расположение данных.")
+        val start = viewOffset.toLong() + accessorOffset.toLong()
+        val viewEnd = viewOffset.toLong() + viewLength.toLong()
+        val dataEnd = start + (count.toLong() - 1L) * stride.toLong() + elem.toLong()
+        if (start < viewOffset.toLong() || dataEnd > viewEnd || viewEnd > cx.bin.limit().toLong() ||
+            start > Int.MAX_VALUE || dataEnd > Int.MAX_VALUE)
+            throw ModelException("В .glb данные выходят за границы бинарного блока.")
+        return intArrayOf(start.toInt(), stride)
     }
 
     private fun readPositions(cx: Ctx, acc: JSONObject): FloatArray {
         if (acc.optString("type") != "VEC3" || acc.optInt("componentType") != 5126)
             throw ModelException("Вершины в .glb сжаты или квантованы. Экспортируй модель без сжатия.")
-        val count = acc.getInt("count")
-        val vi = viewInfo(cx, acc, 12)
+        val count = acc.optInt("count", -1)
+        if (count !in 1..2_100_000) throw ModelException("В .glb слишком много или нет вершин.")
+        val vi = viewInfo(cx, acc, 12, count)
         val out = FloatArray(count * 3)
         for (i in 0 until count) {
             val p = vi[0] + i * vi[1]
-            out[3 * i] = cx.bin.getFloat(p); out[3 * i + 1] = cx.bin.getFloat(p + 4); out[3 * i + 2] = cx.bin.getFloat(p + 8)
+            val x = cx.bin.getFloat(p); val y = cx.bin.getFloat(p + 4); val z = cx.bin.getFloat(p + 8)
+            if (!x.isFinite() || !y.isFinite() || !z.isFinite()) throw ModelException("В .glb найдены некорректные координаты.")
+            out[3 * i] = x; out[3 * i + 1] = y; out[3 * i + 2] = z
         }
         return out
     }
@@ -166,30 +183,37 @@ object GlbParser {
     private fun readIndices(cx: Ctx, acc: JSONObject): IntArray {
         val ct = acc.getInt("componentType")
         val size = when (ct) { 5121 -> 1; 5123 -> 2; 5125 -> 4; else -> throw ModelException("Неподдерживаемый тип индексов в .glb.") }
-        val count = acc.getInt("count")
-        val vi = viewInfo(cx, acc, size)
+        val count = acc.optInt("count", -1)
+        if (count !in 1..(MAX_TRIS_INPUT * 3)) throw ModelException("В .glb слишком много индексов.")
+        val vi = viewInfo(cx, acc, size, count)
         val out = IntArray(count)
         for (i in 0 until count) {
             val p = vi[0] + i * vi[1]
             out[i] = when (ct) { 5121 -> cx.bin.get(p).toInt() and 0xFF; 5123 -> cx.bin.getShort(p).toInt() and 0xFFFF; else -> cx.bin.getInt(p) }
+            if (out[i] < 0) throw ModelException("В .glb обнаружен неподдерживаемый индекс вершины.")
         }
         return out
     }
 
     fun parse(data: ByteArray): Mesh {
         val bb = ByteBuffer.wrap(data).order(ByteOrder.LITTLE_ENDIAN)
-        if (data.size < 20 || bb.getInt(0) != 0x46546C67) throw ModelException("Это не файл .glb.")
-        val total = minOf(bb.getInt(8), data.size)
+        if (data.size < 20 || bb.getInt(0) != 0x46546C67 || bb.getInt(4) != 2)
+            throw ModelException("Это не поддерживаемый бинарный .glb версии 2.")
+        val total = bb.getInt(8)
+        if (total != data.size || total < 20) throw ModelException("Повреждён заголовок .glb: неверная длина файла.")
         var off = 12
         var json: String? = null
         var binOff = -1; var binLen = 0
         while (off + 8 <= total) {
             val len = bb.getInt(off); val type = bb.getInt(off + 4); val start = off + 8
-            if (len < 0 || start + len > data.size) break
-            if (type == 0x4E4F534A) json = String(data, start, len, Charsets.UTF_8)
+            val end = start.toLong() + len.toLong()
+            if (len < 0 || len % 4 != 0 || end > total.toLong())
+                throw ModelException("Повреждён блок данных .glb.")
+            if (type == 0x4E4F534A && json == null) json = String(data, start, len, Charsets.UTF_8)
             else if (type == 0x004E4942 && binOff < 0) { binOff = start; binLen = len }
-            off = start + ((len + 3) and 3.inv())
+            off = end.toInt()
         }
+        if (off != total) throw ModelException("Повреждена таблица блоков .glb.")
         if (json == null) throw ModelException("В .glb нет описания сцены.")
         val root = JSONObject(json)
         val req = root.optJSONArray("extensionsRequired")
