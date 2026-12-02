@@ -3,6 +3,7 @@ package com.codewall
 
 import android.graphics.Color as AndroidColor
 import android.app.WallpaperManager
+import android.os.Build
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -107,9 +108,9 @@ fun PoiPaperStudio(prefs:Prefs,onApplyWallpaper:()->Unit,onStopWallpaper:()->Uni
                         1 -> StudioCatalog("Персонажи · 23 вселенные",listOf("One Piece","Vinland Saga","Hell's Paradise","Yosuga no Sora","Jujutsu Kaisen","Demon Slayer","Naruto","Bleach","Solo Leveling","Mob Psycho 100","Hunter × Hunter","Fullmetal Alchemist","Re:Zero","Attack on Titan","Chainsaw Man","Tokyo Ghoul","JoJo","Berserk","Evangelion","Code Geass","Death Note","Fate","Cinema & Cyberpunk"),query,{query=it})
                         2 -> StudioCatalog("100+ фигур и пачки",listOf("Космос","Сакральная геометрия","Математические кривые","Природа и органика","Аниме и мистика","Спиральная галактика","Тессеракт","Мандала + частицы","Персонаж + аура"),query,{query=it})
                         3 -> StudioSimple("Фото и Стили","Импорт фото, маски фигур и 7 художественных стилей будут подключены к слоям в следующих этапах.",onOpenBrush)
-                        4 -> StudioCatalog("Шейдерная библиотека",listOf("Curl Noise Flow","Color ASCII","Monochrome ASCII","ASCII Vortex","Bayer Dither","Liquid Ether","Pixel Blast","Prismatic Burst","Gradient Blinds","Faulty Terminal","Light Rays","Galaxy","Dark Veil","Fluid Glass"),query,{query=it})
+                        4 -> StudioShaderLibrary(prefs)
                         5 -> StudioCouple()
-                        6 -> StudioPreview()
+                        6 -> StudioPreview(prefs)
                         else -> StudioSettings(dock,{dock=it;prefs.sp.edit().putString("studio_dock",it).apply()},blur,{blur=it;prefs.sp.edit().putFloat("studio_blur",it).apply()},alpha,{alpha=it;prefs.sp.edit().putFloat("studio_alpha",it).apply()},radius,{radius=it;prefs.sp.edit().putFloat("studio_radius",it).apply()},iconSize,{iconSize=it;prefs.sp.edit().putFloat("studio_icon",it).apply()},autoHide,{autoHide=it;prefs.sp.edit().putFloat("studio_hide",it).apply()},onOpenLayout)
                     }
                     if(page==0 && compact) {
@@ -305,6 +306,31 @@ fun PoiPaperStudio(prefs:Prefs,onApplyWallpaper:()->Unit,onStopWallpaper:()->Uni
         Text("·",color=StudioMuted,fontSize=16.sp)
     }
 }
+@Composable private fun StudioShaderLibrary(prefs:Prefs) {
+    StudioCard {
+        Text("AGSL / Canvas Shader Engine",color=StudioText,fontSize=17.sp,fontWeight=FontWeight.Bold)
+        Text(if(Build.VERSION.SDK_INT>=33)"RuntimeShader · GPU · Android 13+" else "Canvas fallback · совместимый режим",color=StudioAccent,fontSize=11.sp)
+        Row(verticalAlignment=Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("ASCII поверх любой сцены",color=StudioText,fontSize=12.sp)
+                Text("Преобразование изображения в символьную графику",color=StudioMuted,fontSize=10.sp)
+            }
+            Switch(prefs.asciiOn,{prefs.asciiOn=it})
+        }
+        Text("Режим",color=StudioMuted,fontSize=11.sp)
+        Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(5.dp)) {
+            AsciiFx.MODES.forEachIndexed { i,name -> FilterChip(prefs.asciiMode==i,{prefs.asciiMode=i},{Text(name,fontSize=10.sp)}) }
+        }
+        Text("Символьный набор",color=StudioMuted,fontSize=11.sp)
+        Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(5.dp)) {
+            AsciiFx.RAMP_NAMES.forEachIndexed { i,name -> FilterChip(prefs.asciiRamp==i,{prefs.asciiRamp=i},{Text(name,fontSize=10.sp)}) }
+        }
+        StudioValue("Плотность · ${prefs.asciiCols} колонок",(prefs.asciiCols-30f)/130f,{prefs.asciiCols=30+(it*130f).toInt()},StudioAccent,"${prefs.asciiCols}")
+        StudioValue("Сканирующая волна",prefs.asciiScan,{prefs.asciiScan=it},StudioAccent)
+        StudioValue("Яркость фона",prefs.asciiBg,{prefs.asciiBg=it},StudioAccent)
+        Text("На Android 13+ применяется AGSL GPU-шейдер. На старых версиях включается Canvas-рендер с меньшей плотностью.",color=StudioMuted,fontSize=10.sp)
+    }
+}
 @Composable private fun StudioSimple(title:String,description:String,onOpen:()->Unit) {
     StudioCard{Text(title,color=StudioText,fontSize=17.sp,fontWeight=FontWeight.Bold);Text(description,color=StudioMuted,fontSize=12.sp);Button(onClick=onOpen){Text("Открыть холст")};Text("Anime · Manga · Pixel · ASCII · Dither · Glitch · Hologram",color=StudioAccent,fontSize=11.sp)}
 }
@@ -315,16 +341,33 @@ fun PoiPaperStudio(prefs:Prefs,onApplyWallpaper:()->Unit,onStopWallpaper:()->Uni
         Text("Единый холст · бесшовное разделение · QR-синхронизация",color=StudioMuted,fontSize=11.sp)
     }
 }
-@Composable private fun StudioPreview() {
-    StudioCard{
-        Text("3D-Предпросмотр",color=StudioText,fontSize=17.sp,fontWeight=FontWeight.Bold)
-        Canvas(Modifier.fillMaxWidth().height(190.dp)){
-            val w=size.width;val h=size.height;val path=Path().apply{moveTo(w*.16f,h*.12f);lineTo(w*.84f,h*.12f);lineTo(w*.84f,h*.72f);lineTo(w*.16f,h*.72f);close()}
-            drawPath(path,Brush.linearGradient(listOf(Color(0xFF183D66),Color(0xFF6D3C92),StudioBg)));drawPath(path,Color(0xFF8995AC),style=Stroke(4.dp.toPx()))
-            drawRect(Color(0xFF8D9AB5),Offset(w*.48f,h*.72f),androidx.compose.ui.geometry.Size(w*.04f,h*.18f))
-            drawRoundRect(Color(0xFF68748B),Offset(w*.34f,h*.89f),androidx.compose.ui.geometry.Size(w*.32f,h*.035f),androidx.compose.ui.geometry.CornerRadius(6.dp.toPx()))
+@Composable private fun StudioPreview(prefs:Prefs) {
+    val context=LocalContext.current
+    val model=remember(context,prefs.modelId,prefs.modelAxis) { ModelRenderer(context,prefs).also { it.build() } }
+    val motion=rememberInfiniteTransition(label="model-preview-motion")
+    val time by motion.animateFloat(0f,60f,infiniteRepeatable(tween(60000),RepeatMode.Restart),label="model-preview-time")
+    StudioCard {
+        Text("3D Model Viewer",color=StudioText,fontSize=17.sp,fontWeight=FontWeight.Bold)
+        Text("Настоящий mesh-рендер из ModelRenderer · вращение и освещение в реальном времени",color=StudioMuted,fontSize=10.sp)
+        Canvas(Modifier.fillMaxWidth().height(220.dp).clip(RoundedCornerShape(18.dp)).background(Color(0xFF0D1423))) {
+            drawIntoCanvas { canvas -> model.draw(canvas.nativeCanvas,size.width,size.height,time,.52f) }
         }
-        Text("3D-монитор и смартфон будут связаны с live-рендером на этапе 2.",color=StudioMuted,fontSize=11.sp)
+        Text("Стиль модели",color=StudioMuted,fontSize=11.sp)
+        val styles=listOf("Объём","Каркас","Голограмма","X-Ray","Стекло","Глина","Пиксели","Точки")
+        Column(verticalArrangement=Arrangement.spacedBy(5.dp)) {
+            styles.chunked(4).forEach { group ->
+                Row(horizontalArrangement=Arrangement.spacedBy(5.dp)) {
+                    group.forEach { name ->
+                        val index=styles.indexOf(name)
+                        FilterChip(prefs.modelStyle==index,{prefs.modelStyle=index},{Text(name,fontSize=9.sp)})
+                    }
+                }
+            }
+        }
+        StudioValue("Масштаб",prefs.modelScale/2f,{prefs.modelScale=it*2f},StudioAccent,"${prefs.modelScale}×")
+        StudioValue("Скорость вращения",prefs.modelSpin/2f,{prefs.modelSpin=it*2f},StudioAccent,"${prefs.modelSpin}×")
+        StudioValue("Блеск материала",prefs.modelShine,{prefs.modelShine=it},StudioAccent)
+        StudioValue("Сила освещения",prefs.modelLight/2f,{prefs.modelLight=it*2f},StudioAccent)
     }
 }
 @Composable private fun StudioSettings(dock:String,onDock:(String)->Unit,blur:Float,onBlur:(Float)->Unit,alpha:Float,onAlpha:(Float)->Unit,radius:Float,onRadius:(Float)->Unit,icon:Float,onIcon:(Float)->Unit,hide:Float,onHide:(Float)->Unit,onLayout:()->Unit) {
