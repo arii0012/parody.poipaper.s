@@ -232,9 +232,10 @@ fun PoiPaperStudio(prefs:Prefs,onApplyWallpaper:()->Unit,onStopWallpaper:()->Uni
 @Composable private fun StudioColorSphere(color:Color,onSat:(Float)->Unit,onLight:(Float)->Unit,modifier:Modifier) {
     var point by remember{mutableStateOf(Offset(.7f,.28f))}
     val h=LocalHapticFeedback.current
+    val sphereSizePx=with(androidx.compose.ui.platform.LocalDensity.current){145.dp.toPx()}
     val updatePoint:(Offset)->Unit={position->
-        val x=(position.x/145.dp.value).coerceIn(0f,1f)
-        val y=(position.y/145.dp.value).coerceIn(0f,1f)
+        val x=(position.x/sphereSizePx).coerceIn(0f,1f)
+        val y=(position.y/sphereSizePx).coerceIn(0f,1f)
         point=Offset(x,y);onSat(x);onLight((1f-y*.72f).coerceIn(.15f,1f))
         h.performHapticFeedback(HapticFeedbackType.TextHandleMove)
     }
