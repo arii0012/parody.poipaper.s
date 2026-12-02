@@ -227,7 +227,7 @@ fun PoiPaperStudio(prefs:Prefs,onApplyWallpaper:()->Unit,onStopWallpaper:()->Uni
     Canvas(modifier.pointerInput(Unit){detectDragGestures{change,_->val x=(change.position.x/size.width).coerceIn(0f,1f);val y=(change.position.y/size.height).coerceIn(0f,1f);point=Offset(x,y);onSat(x);onLight((1f-y*.72f).coerceIn(.15f,1f));h.performHapticFeedback(HapticFeedbackType.TextHandleMove)}}){
         val d=min(size.width,size.height)*.86f;val center=Offset(size.width/2,size.height/2)
         drawCircle(Color.Black.copy(.5f),d*.48f,Offset(center.x,center.y+7.dp.toPx()))
-        drawCircle(Brush.radialGradient(listOf(Color.White.copy(.78f),color,Color(0xFF171827),Color.Black),Offset(size.width*.35f,size.height*.25f),d*.75f),d/2,center)
+        drawCircle(Brush.radialGradient(listOf(Color.White.copy(.86f),color,Color(0xFF171827),Color.Black),Offset(size.width*(.25f+point.x*.25f),size.height*(.15f+point.y*.25f)),d*.75f),d/2,center)
         drawCircle(Color.White.copy(.7f),5.dp.toPx(),Offset(size.width*point.x,size.height*point.y))
         drawCircle(Color.White.copy(.2f),12.dp.toPx(),Offset(size.width*point.x,size.height*point.y),style=Stroke(2.dp.toPx()))
     }
@@ -237,7 +237,10 @@ fun PoiPaperStudio(prefs:Prefs,onApplyWallpaper:()->Unit,onStopWallpaper:()->Uni
     Slider(v,onChange,colors=SliderDefaults.colors(activeTrackColor=color,thumbColor=Color.White))
 }
 @Composable private fun StudioPreset(name:String,active:Boolean,color:Color,onClick:()->Unit) {
-    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(if(active)color.copy(.18f) else StudioPanel).border(1.dp,if(active)color.copy(.55f) else StudioLine,RoundedCornerShape(14.dp)).clickable(onClick=onClick).padding(9.dp),verticalAlignment=Alignment.CenterVertically){Box(Modifier.size(8.dp).clip(CircleShape).background(color));Spacer(Modifier.width(7.dp));Text(name,color=StudioText,fontSize=10.sp,maxLines=1,overflow=TextOverflow.Ellipsis)}
+    val scale by animateFloatAsState(if(active)1f else .97f,spring(dampingRatio=.62f,stiffness=520f),label="glide-select-scale")
+    val fill by animateColorAsState(if(active)color.copy(.2f) else StudioPanel,spring(dampingRatio=.72f,stiffness=420f),label="glide-select-fill")
+    val line by animateColorAsState(if(active)color.copy(.72f) else StudioLine,spring(dampingRatio=.72f,stiffness=420f),label="glide-select-line")
+    Row(Modifier.fillMaxWidth().graphicsLayer(scaleX=scale,scaleY=scale).clip(RoundedCornerShape(14.dp)).background(fill).border(1.dp,line,RoundedCornerShape(14.dp)).clickable(onClick=onClick).padding(9.dp),verticalAlignment=Alignment.CenterVertically){Box(Modifier.size(8.dp).clip(CircleShape).background(color));Spacer(Modifier.width(7.dp));Text(name,color=StudioText,fontSize=10.sp,maxLines=1,overflow=TextOverflow.Ellipsis)}
 }
 @Composable private fun StudioCatalog(title:String,entries:List<String>,query:String,onQuery:(String)->Unit) {
     Column(verticalArrangement=Arrangement.spacedBy(10.dp)){
