@@ -270,7 +270,7 @@ class Renderer(private val ctx: Context, private val prefs: Prefs) {
             c.save()
             c.translate(cx - w / 2, cy - h * 0.46f)
             c.scale(sc, sc, cx, cy)
-            CharacterArt.draw(c, w, h, t, prefs.selectedCharacter, col)
+            CharacterArt.draw(c, w, h, t, prefs.selectedCharacter, col, prefs.characterHair, prefs.characterAura, prefs.characterHue)
             c.restore()
             if (prefs.bg > 0) background(c, w, h, col, t, false)
         } else if (scene in 1..8) {
