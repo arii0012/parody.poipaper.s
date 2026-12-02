@@ -55,6 +55,7 @@ fun PoiPaperStudio(prefs:Prefs,onApplyWallpaper:()->Unit,onStopWallpaper:()->Uni
     var hue by rememberSaveable { mutableFloatStateOf(initialHsv[0]) }
     var sat by rememberSaveable { mutableFloatStateOf(initialHsv[1]) }
     var light by rememberSaveable { mutableFloatStateOf(initialHsv[2].coerceIn(.15f,1f)) }
+    var previousColor by rememberSaveable { mutableIntStateOf(prefs.colorInt) }
     var channel by rememberSaveable { mutableIntStateOf(0) }
     var preset by rememberSaveable { mutableIntStateOf(0) }
     val context=LocalContext.current
@@ -101,7 +102,7 @@ fun PoiPaperStudio(prefs:Prefs,onApplyWallpaper:()->Unit,onStopWallpaper:()->Uni
             Row(Modifier.fillMaxWidth().weight(1f),horizontalArrangement=Arrangement.spacedBy(12.dp)) {
                 Column(Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState())) {
                     when(page) {
-                        0 -> StudioScene(prefs,color,hue,sat,light,channel,{hue=it;preset=-1;haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)},{sat=it;preset=-1},{light=it;preset=-1},{channel=it},pro,{pro=it;prefs.sp.edit().putBoolean("studio_pro",it).apply()},onApplyWallpaper,onOpenBrush)
+                        0 -> StudioScene(prefs,color,Color(previousColor),hue,sat,light,channel,{previousColor=prefs.colorInt;hue=it;preset=-1;haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)},{previousColor=prefs.colorInt;sat=it;preset=-1},{previousColor=prefs.colorInt;light=it;preset=-1},{channel=it},pro,{pro=it;prefs.sp.edit().putBoolean("studio_pro",it).apply()},{val hsv=FloatArray(3);AndroidColor.colorToHSV(previousColor,hsv);hue=hsv[0];sat=hsv[1];light=hsv[2]},onApplyWallpaper,onOpenBrush)
                         1 -> StudioCatalog("Персонажи · 23 вселенные",listOf("One Piece","Vinland Saga","Hell's Paradise","Yosuga no Sora","Jujutsu Kaisen","Demon Slayer","Naruto","Bleach","Solo Leveling","Mob Psycho 100","Hunter × Hunter","Fullmetal Alchemist","Re:Zero","Attack on Titan","Chainsaw Man","Tokyo Ghoul","JoJo","Berserk","Evangelion","Code Geass","Death Note","Fate","Cinema & Cyberpunk"),query,{query=it})
                         2 -> StudioCatalog("100+ фигур и пачки",listOf("Космос","Сакральная геометрия","Математические кривые","Природа и органика","Аниме и мистика","Спиральная галактика","Тессеракт","Мандала + частицы","Персонаж + аура"),query,{query=it})
                         3 -> StudioSimple("Фото и Стили","Импорт фото, маски фигур и 7 художественных стилей будут подключены к слоям в следующих этапах.",onOpenBrush)
@@ -113,7 +114,7 @@ fun PoiPaperStudio(prefs:Prefs,onApplyWallpaper:()->Unit,onStopWallpaper:()->Uni
                 }
                 if(page==0) Column(Modifier.width(140.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
                     Text("ПРЕСЕТЫ",color=StudioMuted,fontSize=10.sp,fontWeight=FontWeight.Bold)
-                    listOf("Aurora","Neon Pulse","Deep Space","Liquid Glass","Mono Bloom").forEachIndexed { i,name -> StudioPreset(name,preset==i,color){preset=i;hue=listOf(145f,280f,215f,185f,0f)[i];sat=if(i==4)0f else .8f;light=1f} }
+                    listOf("Aurora","Neon Pulse","Deep Space","Liquid Glass","Mono Bloom").forEachIndexed { i,name -> StudioPreset(name,preset==i,color){previousColor=prefs.colorInt;preset=i;hue=listOf(145f,280f,215f,185f,0f)[i];sat=if(i==4)0f else .8f;light=1f} }
                 }
             }
         }
@@ -189,7 +190,7 @@ fun PoiPaperStudio(prefs:Prefs,onApplyWallpaper:()->Unit,onStopWallpaper:()->Uni
 @Composable private fun StudioCard(content:@Composable ColumnScope.()->Unit) {
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(StudioPanel).border(1.dp,StudioLine,RoundedCornerShape(22.dp)).padding(15.dp),verticalArrangement=Arrangement.spacedBy(7.dp),content=content)
 }
-@Composable private fun StudioScene(prefs:Prefs,color:Color,hue:Float,sat:Float,light:Float,channel:Int,onHue:(Float)->Unit,onSat:(Float)->Unit,onLight:(Float)->Unit,onChannel:(Int)->Unit,pro:Boolean,onPro:(Boolean)->Unit,onApply:()->Unit,onBrush:()->Unit) {
+@Composable private fun StudioScene(prefs:Prefs,color:Color,previousColor:Color,hue:Float,sat:Float,light:Float,channel:Int,onHue:(Float)->Unit,onSat:(Float)->Unit,onLight:(Float)->Unit,onChannel:(Int)->Unit,pro:Boolean,onPro:(Boolean)->Unit,onRestoreColor:()->Unit,onApply:()->Unit,onBrush:()->Unit) {
     Column(verticalArrangement=Arrangement.spacedBy(12.dp)) {
         StudioCard {
             Text("Живой холст",color=StudioText,fontSize=17.sp,fontWeight=FontWeight.Bold)
@@ -217,7 +218,7 @@ fun PoiPaperStudio(prefs:Prefs,onApplyWallpaper:()->Unit,onStopWallpaper:()->Uni
                     Text("Параллакс и глубина управляют ощущением объёма сцены.",color=StudioMuted,fontSize=10.sp)
                 }
             }
-            Row(verticalAlignment=Alignment.CenterVertically){Text("Было",color=StudioMuted,fontSize=11.sp);Box(Modifier.padding(horizontal=7.dp).size(18.dp).clip(CircleShape).background(Color(0xFF4DFF88)));Text("Стало",color=StudioMuted,fontSize=11.sp);Box(Modifier.padding(start=7.dp).size(18.dp).clip(CircleShape).background(color));Spacer(Modifier.weight(1f));Text("Pipette",color=StudioAccent,fontSize=11.sp)}
+            Row(verticalAlignment=Alignment.CenterVertically){Text("Было",color=StudioMuted,fontSize=11.sp);Box(Modifier.padding(horizontal=7.dp).size(18.dp).clip(CircleShape).background(previousColor).clickable(onClick=onRestoreColor));Text("Стало",color=StudioMuted,fontSize=11.sp);Box(Modifier.padding(start=7.dp).size(18.dp).clip(CircleShape).background(color));Spacer(Modifier.weight(1f));Text("Touch & Drag",color=StudioAccent,fontSize=10.sp)}
         }
         StudioCard {
             Text("Easy / Pro Studio",color=StudioText,fontSize=16.sp,fontWeight=FontWeight.Bold)
