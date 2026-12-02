@@ -75,45 +75,8 @@ class MainActivity : Activity() {
         setContentView(rootFrame)
         rootFrame.alpha = 0f
         rootFrame.animate().alpha(1f).setDuration(320).start()
-        return
-        val root = LinearLayout(this)
-        root.orientation = LinearLayout.VERTICAL
-
-        // верхняя панель: название, подсказка, быстрые настройки, применить
-        val bar = LinearLayout(this)
-        bar.gravity = Gravity.CENTER_VERTICAL
-        bar.setPadding(ui.dp(14), ui.dp(8), ui.dp(8), ui.dp(2))
-        val ttl = TextView(this)
-        ttl.text = "PoiPaper"; ttl.setTextColor(ui.TXT); ttl.textSize = 18f; ttl.typeface = Typeface.DEFAULT_BOLD
-        bar.addView(ttl, LinearLayout.LayoutParams(0, -2, 1f))
-        ui.iconBtn(bar, "?") { Tutorial.show(rootFrame, ui, p) { } }
-        ui.iconBtn(bar, "⚙") { quickSheet() }
-        ui.action(bar, "✦ Применить") { applyWallpaper() }
-        root.addView(bar, LinearLayout.LayoutParams(-1, -2))
-
-        frame = FrameLayout(this)
-        root.addView(frame, LinearLayout.LayoutParams(-1, 0, 1f))
-        val nav = LinearLayout(this)
-        nav.setBackgroundColor(ui.PANEL)
-        root.addView(nav, LinearLayout.LayoutParams(-1, ui.dp(60)))
-        val items = listOf("⌂" to "Главная", "✎" to "Дизайн", "▣" to "Виджеты", "◐" to "Темы", "☺" to "Профиль")
-        for (i in items.indices) {
-            val tv = TextView(this)
-            tv.text = items[i].first + "\n" + items[i].second
-            tv.gravity = Gravity.CENTER; tv.textSize = 12f
-            tv.setOnClickListener { ui.hap(tv); editing = -1; showTab(i) }
-            navViews.add(tv)
-            nav.addView(tv, LinearLayout.LayoutParams(0, -1, 1f))
-        }
-        rootFrame.addView(backdrop, FrameLayout.LayoutParams(-1, -1))
-        rootFrame.addView(root, FrameLayout.LayoutParams(-1, -1))
-        setContentView(rootFrame)
-        // плавное появление после смены темы
-        rootFrame.alpha = 0f
-        rootFrame.animate().alpha(1f).setDuration(260).start()
-        showTab(tab)
-        if (!p.tutSeen) rootFrame.post { Tutorial.show(rootFrame, ui, p) { } }
     }
+
 
     override fun onSaveInstanceState(out: Bundle) {
         super.onSaveInstanceState(out)
