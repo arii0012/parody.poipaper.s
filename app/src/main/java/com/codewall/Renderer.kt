@@ -221,6 +221,11 @@ class Renderer(private val ctx: Context, private val prefs: Prefs) {
 
     fun busy(): Boolean {
         if (prefs.pair && pairProg != pairTo) return true
+        if (prefs.brushOn) {
+            val json = prefs.brushJson
+            if (json != neonSrc) { neon.load(json); neonSrc = json }
+            if (neon.hasActiveFade()) return true
+        }
         val now = System.nanoTime()
         for (i in 0..2) if (rpT[i] != 0L && (now - rpT[i]) / 1e9f < 1.1f) return true
         return false
