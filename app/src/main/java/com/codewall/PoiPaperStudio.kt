@@ -510,7 +510,7 @@ fun PoiPaperStudio(prefs:Prefs,onApplyWallpaper:()->Unit,onStopWallpaper:()->Uni
                 FilterChip(ease==i,{ease=i;prefs.pairEase=i},{Text(name,fontSize=10.sp)})
             }
         }
-        StudioValue("Длительность перехода",(duration-.2f)/3.8f,{duration=.2f+it*3.8f;prefs.pairDur=duration},StudioAccent,"${"%.1f".format(duration)} s")
+        StudioValue("Длительность перехода",(duration-.2f)/3.8f,{duration=.2f+it*3.8f;prefs.pairDur=duration},StudioAccent,"${duration} s")
         Text("ПАРАМЕТРЫ LOCK",color=StudioMuted,fontSize=10.sp,fontWeight=FontWeight.Bold)
         StudioValue("Масштаб блокировки",lockScale/2f,{lockScale=it*2f;prefs.lockScale=lockScale},StudioAccent)
         StudioValue("Скорость блокировки",lockSpeed/3f,{lockSpeed=it*3f;prefs.lockSpeed=lockSpeed},StudioAccent)
