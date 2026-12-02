@@ -363,14 +363,22 @@ fun PoiPaperStudio(prefs:Prefs,onApplyWallpaper:()->Unit,onStopWallpaper:()->Uni
     var modelShine by rememberSaveable { mutableFloatStateOf(prefs.modelShine) }
     var modelLight by rememberSaveable { mutableFloatStateOf(prefs.modelLight) }
     val context=LocalContext.current
-    val model=remember(context,prefs.modelId,prefs.modelAxis,prefs.quality) { ModelRenderer(context,prefs).also { it.build() } }
+    val model=remember(context,prefs.modelId,prefs.modelAxis,prefs.quality) { ModelRenderer(context,prefs) }
+    var modelReady by remember(model) { mutableStateOf(false) }
+    LaunchedEffect(model) {
+        withContext(kotlinx.coroutines.Dispatchers.Default) { model.build() }
+        modelReady=true
+    }
     val motion=rememberInfiniteTransition(label="model-preview-motion")
     val time by motion.animateFloat(0f,60f,infiniteRepeatable(tween(60000),RepeatMode.Restart),label="model-preview-time")
     StudioCard {
         Text("3D Model Viewer",color=StudioText,fontSize=17.sp,fontWeight=FontWeight.Bold)
         Text("Настоящий mesh-рендер из ModelRenderer · вращение и освещение в реальном времени",color=StudioMuted,fontSize=10.sp)
-        Canvas(Modifier.fillMaxWidth().height(220.dp).clip(RoundedCornerShape(18.dp)).background(Color(0xFF0D1423)).pointerInput(model){detectDragGestures{change,dragAmount->model.swipe(dragAmount.x,dragAmount.y)}}) {
-            drawIntoCanvas { canvas -> model.draw(canvas.nativeCanvas,size.width,size.height,time,.52f) }
+        Box(Modifier.fillMaxWidth().height(220.dp).clip(RoundedCornerShape(18.dp)).background(Color(0xFF0D1423)),contentAlignment=Alignment.Center) {
+            Canvas(Modifier.matchParentSize().pointerInput(model){detectDragGestures{_,dragAmount->if(modelReady)model.swipe(dragAmount.x,dragAmount.y)}}) {
+                if(modelReady) drawIntoCanvas { canvas -> model.draw(canvas.nativeCanvas,size.width,size.height,time,.52f) }
+            }
+            if(!modelReady) CircularProgressIndicator(color=StudioAccent,strokeWidth=2.dp)
         }
         Text("Проводи пальцем по модели, чтобы вращать её с инерцией.",color=StudioMuted,fontSize=10.sp)
         Text("Стиль модели",color=StudioMuted,fontSize=11.sp)
