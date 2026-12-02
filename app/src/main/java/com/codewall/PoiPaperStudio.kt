@@ -12,6 +12,7 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.*
 import androidx.compose.ui.draw.*
 import androidx.compose.ui.geometry.Offset
@@ -58,6 +59,7 @@ fun PoiPaperStudio(prefs:Prefs,onApplyWallpaper:()->Unit,onOpenBrush:()->Unit,on
     var autoHide by rememberSaveable { mutableFloatStateOf(prefs.sp.getFloat("studio_hide",0f)) }
     val haptic=LocalHapticFeedback.current
     val color=remember(hue,sat,light) { Color(AndroidColor.HSVToColor(floatArrayOf(hue,sat,light))) }
+    LaunchedEffect(color) { prefs.colorInt = color.toArgb() }
     val dockWidth by animateDpAsState(if(expanded) 250.dp else 66.dp,spring(dampingRatio=.72f,stiffness=380f),label="dock-width")
     Box(Modifier.fillMaxSize().background(StudioBg)) {
         AmbientStudioBackground()
@@ -98,7 +100,7 @@ fun PoiPaperStudio(prefs:Prefs,onApplyWallpaper:()->Unit,onOpenBrush:()->Unit,on
             }
         }
         val alignment=when(dock){"Справа"->Alignment.CenterEnd;"Снизу"->Alignment.BottomCenter;else->Alignment.CenterStart}
-        StudioDock(nav,page,expanded,dockWidth,blur,alpha,radius,iconSize,alignment,{expanded=!expanded;haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)},{page=it;expanded=false;query=""})
+        StudioDock(nav,page,expanded,if(dock=="Снизу") 320.dp else dockWidth,blur,alpha,radius,iconSize,{expanded=!expanded;haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)},{page=it;expanded=false;query=""})
     }
 }
 
