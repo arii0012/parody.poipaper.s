@@ -2,6 +2,7 @@
 package com.codewall
 
 import android.graphics.Color as AndroidColor
+import android.app.WallpaperManager
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.*
@@ -23,6 +24,7 @@ import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.*
@@ -43,14 +45,16 @@ fun PoiPaperStudio(prefs:Prefs,onApplyWallpaper:()->Unit,onOpenBrush:()->Unit,on
     var expanded by rememberSaveable { mutableStateOf(false) }
     var query by rememberSaveable { mutableStateOf("") }
     var pro by rememberSaveable { mutableStateOf(false) }
-    var hue by rememberSaveable { mutableFloatStateOf(145f) }
-    var sat by rememberSaveable { mutableFloatStateOf(.78f) }
-    var light by rememberSaveable { mutableFloatStateOf(1f) }
+    val initialHsv=remember { FloatArray(3).also { AndroidColor.colorToHSV(prefs.colorInt,it) } }
+    var hue by rememberSaveable { mutableFloatStateOf(initialHsv[0]) }
+    var sat by rememberSaveable { mutableFloatStateOf(initialHsv[1]) }
+    var light by rememberSaveable { mutableFloatStateOf(initialHsv[2].coerceIn(.15f,1f)) }
     var channel by rememberSaveable { mutableIntStateOf(0) }
     var intensity by rememberSaveable { mutableFloatStateOf(.72f) }
     var speed by rememberSaveable { mutableFloatStateOf(.55f) }
     var preset by rememberSaveable { mutableIntStateOf(0) }
-    var running by rememberSaveable { mutableStateOf(false) }
+    val context=LocalContext.current
+    var running by rememberSaveable { mutableStateOf(WallpaperManager.getInstance(context).wallpaperInfo?.packageName == context.packageName) }
     var dock by rememberSaveable { mutableStateOf(prefs.sp.getString("studio_dock","Слева") ?: "Слева") }
     var blur by rememberSaveable { mutableFloatStateOf(prefs.sp.getFloat("studio_blur",18f)) }
     var alpha by rememberSaveable { mutableFloatStateOf(prefs.sp.getFloat("studio_alpha",.78f)) }
