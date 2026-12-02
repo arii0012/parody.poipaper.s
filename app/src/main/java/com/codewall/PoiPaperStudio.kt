@@ -363,7 +363,7 @@ fun PoiPaperStudio(prefs:Prefs,onApplyWallpaper:()->Unit,onStopWallpaper:()->Uni
     var modelShine by rememberSaveable { mutableFloatStateOf(prefs.modelShine) }
     var modelLight by rememberSaveable { mutableFloatStateOf(prefs.modelLight) }
     val context=LocalContext.current
-    val model=remember(context,prefs.modelId,prefs.modelAxis) { ModelRenderer(context,prefs).also { it.build() } }
+    val model=remember(context,prefs.modelId,prefs.modelAxis,prefs.quality) { ModelRenderer(context,prefs).also { it.build() } }
     val motion=rememberInfiniteTransition(label="model-preview-motion")
     val time by motion.animateFloat(0f,60f,infiniteRepeatable(tween(60000),RepeatMode.Restart),label="model-preview-time")
     StudioCard {
