@@ -9,6 +9,7 @@ import android.graphics.Paint
 import android.graphics.PorterDuff
 import android.graphics.PorterDuffXfermode
 import android.graphics.RectF
+import android.graphics.Typeface
 import java.io.ByteArrayOutputStream
 import kotlin.math.max
 import kotlin.math.min
@@ -204,6 +205,7 @@ object ImageFx {
     private fun applyEffect(bmp: Bitmap, e: Int, c1: Int, c2: Int): Bitmap {
         if (e == 0) return bmp
         if (e == 9) return deepFried(bmp)
+        if (e == 12) return ascii(bmp)
         val w = bmp.width; val h = bmp.height
         val px = IntArray(w * h)
         bmp.getPixels(px, 0, w, 0, 0, w, h)
@@ -216,10 +218,113 @@ object ImageFx {
             6 -> glitch(px, w, h)
             7 -> vhs(px, w, h)
             8 -> fisheye(px, w, h)
+            10 -> animeBloom(px, w, h, c1)
+            11 -> manga(px, w, h)
+            13 -> dither(px, w, h)
             else -> px
         }
         bmp.setPixels(out, 0, w, 0, 0, w, h)
         return bmp
+    }
+
+    private fun animeBloom(px: IntArray, w: Int, h: Int, tint: Int): IntArray {
+        val out = IntArray(px.size)
+        val tr = Color.red(tint).toFloat()
+        val tg = Color.green(tint).toFloat()
+        val tb = Color.blue(tint).toFloat()
+        for (i in px.indices) {
+            val p = px[i]
+            val rr = r(p).toFloat()
+            val gg = g(p).toFloat()
+            val bb = b(p).toFloat()
+            val lum = (rr * 0.299f + gg * 0.587f + bb * 0.114f) / 255f
+            val bloom = ((lum - 0.52f) / 0.48f).coerceIn(0f, 1f)
+            val saturation = 1.18f
+            val average = (rr + gg + bb) / 3f
+            val nr = (average + (rr - average) * saturation + tr * bloom * 0.22f).coerceIn(0f, 255f)
+            val ng = (average + (gg - average) * saturation + tg * bloom * 0.22f).coerceIn(0f, 255f)
+            val nb = (average + (bb - average) * saturation + tb * bloom * 0.22f).coerceIn(0f, 255f)
+            out[i] = pack(p ushr 24, nr.toInt(), ng.toInt(), nb.toInt())
+        }
+        return out
+    }
+
+    private fun manga(px: IntArray, w: Int, h: Int): IntArray {
+        val out = IntArray(px.size)
+        for (y in 0 until h) {
+            for (x in 0 until w) {
+                val index = y * w + x
+                val p = px[index]
+                val luminance = (r(p) * 299 + g(p) * 587 + b(p) * 114) / 1000
+                val dotX = x % 6
+                val dotY = y % 6
+                val screen = if (dotX in 1..4 && dotY in 1..4) 28 else 0
+                val threshold = (luminance + screen).coerceIn(0, 255)
+                val value = if (threshold >= 132) 255 else 12
+                out[index] = pack(p ushr 24, value, value, value)
+            }
+        }
+        return out
+    }
+
+    private fun dither(px: IntArray, w: Int, h: Int): IntArray {
+        val values = FloatArray(px.size) {
+            val p = px[it]
+            r(p) * 0.299f + g(p) * 0.587f + b(p) * 0.114f
+        }
+        val out = IntArray(px.size)
+        for (y in 0 until h) {
+            for (x in 0 until w) {
+                val index = y * w + x
+                val old = values[index].coerceIn(0f, 255f)
+                val next = if (old < 128f) 0f else 255f
+                val error = old - next
+                values[index] = next
+                if (x + 1 < w) values[index + 1] += error * (7f / 16f)
+                if (y + 1 < h) {
+                    if (x > 0) values[index + w - 1] += error * (3f / 16f)
+                    values[index + w] += error * (5f / 16f)
+                    if (x + 1 < w) values[index + w + 1] += error * (1f / 16f)
+                }
+                val alpha = px[index] ushr 24
+                val value = next.toInt()
+                out[index] = pack(alpha, value, value, value)
+            }
+        }
+        return out
+    }
+
+    private fun ascii(source: Bitmap): Bitmap {
+        val width = source.width
+        val height = source.height
+        val pixels = IntArray(width * height)
+        source.getPixels(pixels, 0, width, 0, 0, width, height)
+        val output = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(output)
+        canvas.drawColor(Color.BLACK)
+        val cell = max(4, width / 72)
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
+            textSize = cell * 1.12f
+            color = Color.WHITE
+        }
+        val ramp = " .,:;irsXA253hMHGS#9B&@"
+        var y = 0
+        while (y < height) {
+            var x = 0
+            while (x < width) {
+                val sampleX = min(width - 1, x + cell / 2)
+                val sampleY = min(height - 1, y + cell / 2)
+                val p = pixels[sampleY * width + sampleX]
+                val luminance = (r(p) * 299 + g(p) * 587 + b(p) * 114) / 1000
+                val character = ramp[((255 - luminance) * (ramp.length - 1) / 255).coerceIn(0, ramp.lastIndex)]
+                paint.alpha = p ushr 24
+                canvas.drawText(character.toString(), x.toFloat(), y + paint.textSize, paint)
+                x += cell
+            }
+            y += cell
+        }
+        return output
     }
 
     private fun neon(px: IntArray, w: Int, h: Int, c1: Int): IntArray {
