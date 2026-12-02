@@ -50,8 +50,6 @@ fun PoiPaperStudio(prefs:Prefs,onApplyWallpaper:()->Unit,onStopWallpaper:()->Uni
     var sat by rememberSaveable { mutableFloatStateOf(initialHsv[1]) }
     var light by rememberSaveable { mutableFloatStateOf(initialHsv[2].coerceIn(.15f,1f)) }
     var channel by rememberSaveable { mutableIntStateOf(0) }
-    var intensity by rememberSaveable { mutableFloatStateOf(.72f) }
-    var speed by rememberSaveable { mutableFloatStateOf(.55f) }
     var preset by rememberSaveable { mutableIntStateOf(0) }
     val context=LocalContext.current
     var running by rememberSaveable { mutableStateOf(WallpaperManager.getInstance(context).wallpaperInfo?.packageName == context.packageName) }
@@ -88,7 +86,7 @@ fun PoiPaperStudio(prefs:Prefs,onApplyWallpaper:()->Unit,onStopWallpaper:()->Uni
             Row(Modifier.fillMaxWidth().weight(1f),horizontalArrangement=Arrangement.spacedBy(12.dp)) {
                 Column(Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState())) {
                     when(page) {
-                        0 -> StudioScene(color,hue,sat,light,channel,{hue=it;haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)},{sat=it},{light=it},{channel=it},intensity,{intensity=it},speed,{speed=it},pro,{pro=it},onApplyWallpaper,onOpenBrush)
+                        0 -> StudioScene(prefs,color,hue,sat,light,channel,{hue=it;haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)},{sat=it},{light=it},{channel=it},pro,{pro=it},onApplyWallpaper,onOpenBrush)
                         1 -> StudioCatalog("Персонажи · 23 вселенные",listOf("One Piece","Vinland Saga","Hell's Paradise","Yosuga no Sora","Jujutsu Kaisen","Demon Slayer","Naruto","Bleach","Solo Leveling","Mob Psycho 100","Hunter × Hunter","Fullmetal Alchemist","Re:Zero","Attack on Titan","Chainsaw Man","Tokyo Ghoul","JoJo","Berserk","Evangelion","Code Geass","Death Note","Fate","Cinema & Cyberpunk"),query,{query=it})
                         2 -> StudioCatalog("100+ фигур и пачки",listOf("Космос","Сакральная геометрия","Математические кривые","Природа и органика","Аниме и мистика","Спиральная галактика","Тессеракт","Мандала + частицы","Персонаж + аура"),query,{query=it})
                         3 -> StudioSimple("Фото и Стили","Импорт фото, маски фигур и 7 художественных стилей будут подключены к слоям в следующих этапах.",onOpenBrush)
@@ -158,7 +156,7 @@ fun PoiPaperStudio(prefs:Prefs,onApplyWallpaper:()->Unit,onStopWallpaper:()->Uni
 @Composable private fun StudioCard(content:@Composable ColumnScope.()->Unit) {
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(StudioPanel).border(1.dp,StudioLine,RoundedCornerShape(22.dp)).padding(15.dp),verticalArrangement=Arrangement.spacedBy(7.dp),content=content)
 }
-@Composable private fun StudioScene(color:Color,hue:Float,sat:Float,light:Float,channel:Int,onHue:(Float)->Unit,onSat:(Float)->Unit,onLight:(Float)->Unit,onChannel:(Int)->Unit,intensity:Float,onIntensity:(Float)->Unit,speed:Float,onSpeed:(Float)->Unit,pro:Boolean,onPro:(Boolean)->Unit,onApply:()->Unit,onBrush:()->Unit) {
+@Composable private fun StudioScene(prefs:Prefs,color:Color,hue:Float,sat:Float,light:Float,channel:Int,onHue:(Float)->Unit,onSat:(Float)->Unit,onLight:(Float)->Unit,onChannel:(Int)->Unit,pro:Boolean,onPro:(Boolean)->Unit,onApply:()->Unit,onBrush:()->Unit) {
     Column(verticalArrangement=Arrangement.spacedBy(12.dp)) {
         StudioCard {
             Text("Живой холст",color=StudioText,fontSize=17.sp,fontWeight=FontWeight.Bold)
@@ -178,13 +176,19 @@ fun PoiPaperStudio(prefs:Prefs,onApplyWallpaper:()->Unit,onStopWallpaper:()->Uni
         }
         StudioCard {
             Text("Easy / Pro Studio",color=StudioText,fontSize=16.sp,fontWeight=FontWeight.Bold)
-            StudioValue("Интенсивность",intensity,onIntensity,color);StudioValue("Скорость",speed,onSpeed,color)
+            StudioValue("Яркость эффекта",prefs.bright,{prefs.bright=it},color)
+            StudioValue("Скорость анимации",prefs.speed/3f,{prefs.speed=it*3f},color)
             Row(verticalAlignment=Alignment.CenterVertically){Text(if(pro)"Глубокая настройка Pro" else "Простая настройка Easy",color=StudioText);Spacer(Modifier.weight(1f));Switch(pro,onPro)}
             AnimatedVisibility(pro){Column {
-                Text("Координаты X / Y / Z",color=StudioAccent,fontSize=12.sp);Text("Pitch / Yaw / Roll · масштаб по осям",color=StudioMuted,fontSize=11.sp)
-                Text("Фаза · амплитуда · прозрачность · Bloom",color=StudioMuted,fontSize=11.sp)
-                Text("BlendMode: Screen · Add · Overlay · Multiply",color=StudioMuted,fontSize=10.sp)
-                Text("Триггеры: гироскоп · касания · звук · заряд",color=StudioMuted,fontSize=10.sp)
+                Text("Глубина и масштаб",color=StudioAccent,fontSize=12.sp)
+                StudioValue("Глубина сцены",prefs.depth,{prefs.depth=it},color)
+                StudioValue("Масштаб объектов",prefs.scale/2f,{prefs.scale=it*2f},color)
+                Row(verticalAlignment=Alignment.CenterVertically){Text("Свечение Bloom",color=StudioMuted,fontSize=11.sp);Spacer(Modifier.weight(1f));Switch(prefs.glow,{prefs.glow=it})}
+                Row(verticalAlignment=Alignment.CenterVertically){Text("Радужный режим",color=StudioMuted,fontSize=11.sp);Spacer(Modifier.weight(1f));Switch(prefs.rainbow,{prefs.rainbow=it})}
+                Row(verticalAlignment=Alignment.CenterVertically){Text("Параллакс",color=StudioMuted,fontSize=11.sp);Spacer(Modifier.weight(1f));Switch(prefs.parallax,{prefs.parallax=it})}
+                Row(verticalAlignment=Alignment.CenterVertically){Text("Отклик на касания",color=StudioMuted,fontSize=11.sp);Spacer(Modifier.weight(1f));Switch(prefs.touch,{prefs.touch=it})}
+                Text("Качество рендера",color=StudioMuted,fontSize=11.sp)
+                Row(horizontalArrangement=Arrangement.spacedBy(6.dp)){listOf("Эко","Баланс","Макс").forEachIndexed{i,s->FilterChip(prefs.quality==i,{prefs.quality=i},{Text(s,fontSize=10.sp)})}}
             }}
             Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){OutlinedButton(onClick=onBrush){Text("Рисовать")};Button(onClick=onApply){Text("Применить")}}
         }
