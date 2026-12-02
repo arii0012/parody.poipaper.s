@@ -37,6 +37,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.*
 import kotlin.math.*
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.delay
 
 private val StudioBg = Color(0xFF080B12)
 private val StudioPanel = Color(0xCC151B29)
@@ -317,6 +318,10 @@ fun PoiPaperStudio(prefs:Prefs,onApplyWallpaper:()->Unit,onStopWallpaper:()->Uni
     }
 }
 @Composable private fun StudioShaderLibrary(prefs:Prefs) {
+    val context=LocalContext.current
+    val previewFx=remember(context,prefs) { AsciiFx(context,prefs) }
+    var previewTime by remember { mutableFloatStateOf(0f) }
+    LaunchedEffect(previewFx) { while(true) { delay(100); previewTime+=.1f } }
     var asciiOn by rememberSaveable { mutableStateOf(prefs.asciiOn) }
     var asciiMode by rememberSaveable { mutableIntStateOf(prefs.asciiMode) }
     var asciiRamp by rememberSaveable { mutableIntStateOf(prefs.asciiRamp) }
@@ -326,6 +331,18 @@ fun PoiPaperStudio(prefs:Prefs,onApplyWallpaper:()->Unit,onStopWallpaper:()->Uni
     StudioCard {
         Text("AGSL / Canvas Shader Engine",color=StudioText,fontSize=17.sp,fontWeight=FontWeight.Bold)
         Text(if(Build.VERSION.SDK_INT>=33)"RuntimeShader · GPU · Android 13+" else "Canvas fallback · совместимый режим",color=StudioAccent,fontSize=11.sp)
+        Canvas(Modifier.fillMaxWidth().height(118.dp).clip(RoundedCornerShape(15.dp)).background(Color(0xFF050A12))) {
+            val source=previewFx.begin(size.width,size.height)
+            source.drawColor(AndroidColor.rgb(5,10,18))
+            val glow=android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { color=AndroidColor.rgb(64,230,210);setShadowLayer(22f,0f,0f,color) }
+            val x=size.width*(.5f+.28f*kotlin.math.sin(previewTime*.7f))
+            source.drawCircle(x,size.height*.48f,size.height*.28f,glow)
+            val second=android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { color=AndroidColor.rgb(170,105,255);setShadowLayer(18f,0f,0f,color) }
+            source.drawCircle(size.width*(.5f+.25f*kotlin.math.cos(previewTime*.45f)),size.height*.5f,size.height*.2f,second)
+            val textPaint=android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { color=AndroidColor.WHITE;textSize=22f;typeface=android.graphics.Typeface.create("monospace",android.graphics.Typeface.BOLD) }
+            source.drawText("POIPAPER 5.0",size.width*.12f,size.height*.88f,textPaint)
+            drawIntoCanvas { previewFx.finish(it.nativeCanvas,size.width,size.height,previewTime) }
+        }
         Row(verticalAlignment=Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text("ASCII поверх любой сцены",color=StudioText,fontSize=12.sp)
