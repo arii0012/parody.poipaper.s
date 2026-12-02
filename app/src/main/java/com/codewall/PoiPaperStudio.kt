@@ -359,6 +359,9 @@ fun PoiPaperStudio(prefs:Prefs,onApplyWallpaper:()->Unit,onStopWallpaper:()->Uni
 @Composable private fun StudioCharacterLibrary(prefs:Prefs) {
     var universe by rememberSaveable { mutableStateOf("Все") }
     var selected by rememberSaveable { mutableStateOf(prefs.selectedCharacter) }
+    var hairStyle by rememberSaveable { mutableIntStateOf(prefs.characterHair) }
+    var aura by rememberSaveable { mutableFloatStateOf(prefs.characterAura) }
+    var hueShift by rememberSaveable { mutableFloatStateOf(prefs.characterHue) }
     var query by rememberSaveable { mutableStateOf("") }
     val entries=CharacterCatalog.all.filter { (universe=="Все" || it.universe==universe) && (query.isBlank() || it.name.contains(query,true) || it.universe.contains(query,true)) }
     val selectedEntry=CharacterCatalog.find(selected) ?: CharacterCatalog.all.first()
@@ -368,14 +371,23 @@ fun PoiPaperStudio(prefs:Prefs,onApplyWallpaper:()->Unit,onStopWallpaper:()->Uni
         Text("Character Universe",color=StudioText,fontSize=17.sp,fontWeight=FontWeight.Bold)
         Text("${CharacterCatalog.all.size} героев · ${CharacterCatalog.universes.size} вселенных · оригинальные стилизованные аватары",color=StudioMuted,fontSize=10.sp)
         Canvas(Modifier.fillMaxWidth().height(178.dp).clip(RoundedCornerShape(18.dp))) {
-            drawIntoCanvas { CharacterArt.draw(it.nativeCanvas,size.width,size.height,previewTime,selectedEntry.id,prefs.colorInt) }
+            drawIntoCanvas { CharacterArt.draw(it.nativeCanvas,size.width,size.height,previewTime,selectedEntry.id,prefs.colorInt,hairStyle,aura,hueShift) }
         }
         Text(selectedEntry.name,color=StudioText,fontSize=16.sp,fontWeight=FontWeight.Bold)
         Text(selectedEntry.universe,color=StudioMuted,fontSize=10.sp)
+        Text("CUSTOM CHARACTER STUDIO",color=StudioMuted,fontSize=10.sp,fontWeight=FontWeight.Bold)
+        Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(5.dp)) {
+            listOf("Classic","Spikes","Long","Crown").forEachIndexed { i,name -> FilterChip(hairStyle==i,{hairStyle=i},{Text(name,fontSize=10.sp)}) }
+        }
+        StudioValue("Сила ауры",aura/2f,{aura=it*2f},StudioAccent,"${aura}×")
+        StudioValue("Сдвиг оттенка",hueShift/360f,{hueShift=it*360f},StudioAccent,"${hueShift.toInt()}°")
         Button(onClick={
             prefs.selectedCharacter=selectedEntry.id
+            prefs.characterHair=hairStyle
+            prefs.characterAura=aura
+            prefs.characterHue=hueShift
             prefs.scene=9
-            prefs.colorInt=AndroidColor.HSVToColor(floatArrayOf(selectedEntry.hue,.68f,.96f))
+            prefs.colorInt=AndroidColor.HSVToColor(floatArrayOf((selectedEntry.hue+hueShift)%360f,.68f,.96f))
         },shape=RoundedCornerShape(13.dp),colors=ButtonDefaults.buttonColors(containerColor=StudioAccent.copy(.24f))) {
             Text("Установить персонажа на обои",color=StudioText,fontSize=11.sp)
         }
