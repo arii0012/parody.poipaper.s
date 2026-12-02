@@ -92,6 +92,13 @@ class Renderer(private val ctx: Context, private val prefs: Prefs) {
     private var pairFrom = 1f
     private var pairTo = 1f
     private var pairStart = 0L
+    private val pairMorphX = FloatArray(120) { rnd0.nextFloat() }
+    private val pairMorphY = FloatArray(120) { rnd0.nextFloat() }
+    private val pairMorphPoints = FloatArray(240)
+    private val pairMorphPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { strokeCap = Paint.Cap.ROUND }
+    private val pairMatrixX = FloatArray(18) { rnd0.nextFloat() }
+    private val pairMatrixPhase = FloatArray(18) { rnd0.nextFloat() }
+    private val pairMatrixPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { strokeCap = Paint.Cap.ROUND }
     private var vt = 0f
     private var lastT = -1f
 
@@ -183,6 +190,35 @@ class Renderer(private val ctx: Context, private val prefs: Prefs) {
         return pairProg
     }
 
+    private fun drawPairMorph(c: Canvas, w: Float, h: Float, progress: Float, color: Int) {
+        val fade = sin(Math.PI * progress).toFloat().coerceIn(0f, 1f)
+        pairMorphPaint.color = color
+        pairMorphPaint.alpha = (fade * 235f).toInt()
+        pairMorphPaint.strokeWidth = max(1.5f, min(w, h) * 0.006f)
+        for (i in pairMorphX.indices) {
+            val seedX = pairMorphX[i]
+            val seedY = pairMorphY[i]
+            val bend = sin(progress * Math.PI.toFloat() + i * 0.73f) * 0.12f
+            pairMorphPoints[i * 2] = w * (seedX + (0.5f - seedX) * progress + bend)
+            pairMorphPoints[i * 2 + 1] = h * (seedY + (0.5f - seedY) * progress - bend * 0.55f)
+        }
+        c.drawPoints(pairMorphPoints, pairMorphPaint)
+    }
+
+    private fun drawPairMatrix(c: Canvas, w: Float, h: Float, progress: Float) {
+        val fade = sin(Math.PI * progress).toFloat().coerceIn(0f, 1f)
+        pairMatrixPaint.color = 0xFF66FFC0.toInt()
+        pairMatrixPaint.alpha = (fade * 190f).toInt()
+        pairMatrixPaint.strokeWidth = max(1f, w * 0.003f)
+        for (i in pairMatrixX.indices) {
+            val x = pairMatrixX[i] * w
+            val y = ((pairMatrixPhase[i] + progress * 1.7f) % 1f) * h
+            val length = h * (0.035f + (i % 5) * 0.012f)
+            c.drawLine(x, y, x, min(h, y + length), pairMatrixPaint)
+            if (y + length > h) c.drawLine(x, 0f, x, y + length - h, pairMatrixPaint)
+        }
+    }
+
     fun busy(): Boolean {
         if (prefs.pair && pairProg != pairTo) return true
         val now = System.nanoTime()
@@ -236,17 +272,19 @@ class Renderer(private val ctx: Context, private val prefs: Prefs) {
                 val kk = k.coerceIn(0f, 1f)
                 val st = prefs.pairStyle
                 c.save()
-                when (st) { 1 -> c.scale(1f + 0.35f * kk, 1f + 0.35f * kk, w / 2f, h / 2f); 2 -> c.translate(0f, -h * 0.22f * kk) }
+                when (st) { 2 -> c.translate(0f, -h * 0.22f * kk) }
                 layer(c, w, h, vt, lockSc, sc, cx, cy, lcol, 1f - kk)
                 c.restore()
                 c.save()
-                when (st) { 1 -> { val z = 0.8f + 0.2f * kk; c.scale(z, z, w / 2f, h / 2f) }; 2 -> c.translate(0f, h * 0.12f * (1f - kk)) }
+                when (st) { 2 -> c.translate(0f, h * 0.12f * (1f - kk)) }
                 layer(c, w, h, vt, home, sc, cx, cy, col, kk)
                 c.restore()
+                if (st == 1) drawPairMorph(c, w, h, kk, col)
                 if (st == 3) {
                     val fl = sin(Math.PI * kk).toFloat() * 0.55f
                     if (fl > 0.01f) c.drawColor(((fl * 255f).toInt() shl 24) or 0x00FFFFFF)
                 }
+                if (st == 4) drawPairMatrix(c, w, h, kk)
             }
         } else layer(c, w, h, vt, home, sc, cx, cy, colNow, 1f)
         if (showBrush && prefs.brushOn) {
