@@ -1,74 +1,62 @@
-name: Build APK
-on: [push, workflow_dispatch]
+name: Build PoiPaper APKs
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout source
+        uses: actions/checkout@v4
 
-      - name: Unpack app archive
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v3
+        with:
+          gradle-version: "8.9"
+
+      - name: Build Debug and Release
+        run: gradle --no-daemon clean assembleDebug assembleRelease
+
+      - name: Validate and prepare APK artifacts
+        shell: bash
         run: |
-          Z=$(ls PoiPaper*.zip 2>/dev/null | sort -V | tail -n 1 || true)
-          if [ -n "$Z" ]; then
-            echo "Архив: $Z"
-            rm -rf app/src
-            rm -f *.kt AndroidManifest.xml colors.xml strings.xml wallpaper.xml ic_avatar.xml ic_fg.xml ic_launcher.xml
-            unzip -oq "$Z"
-          fi
-
-      - name: Ensure app build file exists
-        run: |
-          if [ ! -f app/build.gradle.kts ]; then
-            echo "app/build.gradle.kts не найден, создаю стандартный"
-            mkdir -p app
-            cat > app/build.gradle.kts <<'GRADLE'
-          plugins {
-              id("com.android.application")
-              id("org.jetbrains.kotlin.android")
-          }
-          android {
-              namespace = "com.codewall"
-              compileSdk = 34
-              defaultConfig {
-                  applicationId = "com.codewall"
-                  minSdk = 26
-                  targetSdk = 34
-                  versionCode = 11
-                  versionName = "3.1-ui-ascii"
-              }
-              compileOptions {
-                  sourceCompatibility = JavaVersion.VERSION_17
-                  targetCompatibility = JavaVersion.VERSION_17
-              }
-              kotlinOptions { jvmTarget = "17" }
-          }
-          GRADLE
-          fi
-
-      - uses: actions/setup-java@v4
-        with: { distribution: temurin, java-version: 17 }
-      - uses: gradle/actions/setup-gradle@v3
-        with: { gradle-version: "8.9" }
-      - run: gradle assembleDebug assembleRelease
-
-      - name: Name Debug and Release APKs
-        run: |
-          set -e
+          set -euo pipefail
           mkdir -p dist/debug dist/release
-          DEBUG_APK=$(find app/build/outputs/apk/debug -name '*.apk' | head -n 1)
-          RELEASE_APK=$(find app/build/outputs/apk/release -name '*.apk' | head -n 1)
+          DEBUG_APK="$(find app/build/outputs/apk/debug -type f -name '*.apk' -print -quit)"
+          RELEASE_APK="$(find app/build/outputs/apk/release -type f -name '*.apk' -print -quit)"
           test -n "$DEBUG_APK"
           test -n "$RELEASE_APK"
+          test -s "$DEBUG_APK"
+          test -s "$RELEASE_APK"
           cp "$DEBUG_APK" dist/debug/poipaper.apk
           cp "$RELEASE_APK" dist/release/poipaper.apk
-          find dist -type f -ls
+          sha256sum dist/debug/poipaper.apk dist/release/poipaper.apk
+          ls -lh dist/debug/poipaper.apk dist/release/poipaper.apk
 
-      - uses: actions/upload-artifact@v4
+      - name: Upload Debug APK
+        uses: actions/upload-artifact@v4
         with:
           name: poipaper-debug
           path: dist/debug/poipaper.apk
+          if-no-files-found: error
+          retention-days: 30
 
-      - uses: actions/upload-artifact@v4
+      - name: Upload Release APK
+        uses: actions/upload-artifact@v4
         with:
           name: poipaper-release
           path: dist/release/poipaper.apk
+          if-no-files-found: error
+          retention-days: 30
