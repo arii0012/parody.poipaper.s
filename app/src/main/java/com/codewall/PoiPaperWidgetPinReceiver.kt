@@ -18,7 +18,6 @@ class PoiPaperWidgetPinReceiver : BroadcastReceiver() {
         val radius = intent.getIntExtra("widget_radius", 20)
         val autoSync = intent.getBooleanExtra("widget_auto_sync", true)
         WidgetSettingsStore.write(context,id,PoiWidgetSettings(title,subtitle,background,foreground,accent,alpha,radius,true,autoSync))
-        AppWidgetManager.getInstance(context).notifyAppWidgetViewDataChanged(id, intArrayOf())
         val manager=AppWidgetManager.getInstance(context)
         val provider=manager.getAppWidgetInfo(id)?.provider ?: return
         when (provider.className.substringAfterLast('.')) {
