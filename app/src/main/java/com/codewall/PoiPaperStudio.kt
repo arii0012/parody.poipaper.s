@@ -13,6 +13,8 @@ import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.*
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -57,8 +59,9 @@ fun PoiPaperStudio(prefs:Prefs,onApplyWallpaper:()->Unit,onStopWallpaper:()->Uni
     val context=LocalContext.current
     val lifecycleOwner=LocalLifecycleOwner.current
     var running by rememberSaveable { mutableStateOf(WallpaperManager.getInstance(context).wallpaperInfo?.packageName == context.packageName) }
+    var applying by rememberSaveable { mutableStateOf(false) }
     DisposableEffect(lifecycleOwner,context) {
-        val observer=LifecycleEventObserver { _,event -> if(event==Lifecycle.Event.ON_RESUME) running=WallpaperManager.getInstance(context).wallpaperInfo?.packageName==context.packageName }
+        val observer=LifecycleEventObserver { _,event -> if(event==Lifecycle.Event.ON_RESUME) { running=WallpaperManager.getInstance(context).wallpaperInfo?.packageName==context.packageName; applying=false } }
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
@@ -87,8 +90,9 @@ fun PoiPaperStudio(prefs:Prefs,onApplyWallpaper:()->Unit,onStopWallpaper:()->Uni
                     Text(nav[page].title,color=StudioText,fontSize=24.sp,fontWeight=FontWeight.Bold)
                     Text("PoiPaper 5.0 · Ultimate Studio",color=StudioMuted,fontSize=12.sp)
                 }
-                Button(onClick={haptic.performHapticFeedback(HapticFeedbackType.LongPress);if(running){onStopWallpaper()}else{onApplyWallpaper()}},shape=RoundedCornerShape(15.dp),colors=ButtonDefaults.buttonColors(containerColor=color.copy(.24f))) {
-                    Text(if(running)"Остановить" else "Запустить обои",color=StudioText,fontSize=11.sp)
+                Button(onClick={haptic.performHapticFeedback(HapticFeedbackType.LongPress);if(running){applying=false;onStopWallpaper()}else{applying=true;onApplyWallpaper()}},enabled=!applying,shape=RoundedCornerShape(15.dp),colors=ButtonDefaults.buttonColors(containerColor=color.copy(.24f))) {
+                    if(applying) CircularProgressIndicator(Modifier.size(16.dp),color=StudioText,strokeWidth=2.dp)
+                    else Text(if(running)"Остановить" else "Запустить обои",color=StudioText,fontSize=11.sp)
                 }
             }
             Spacer(Modifier.height(14.dp))
@@ -244,7 +248,13 @@ fun PoiPaperStudio(prefs:Prefs,onApplyWallpaper:()->Unit,onStopWallpaper:()->Uni
 }
 @Composable private fun StudioCatalog(title:String,entries:List<String>,query:String,onQuery:(String)->Unit) {
     Column(verticalArrangement=Arrangement.spacedBy(10.dp)){
-        StudioCard{Text(title,color=StudioText,fontSize=17.sp,fontWeight=FontWeight.Bold);BasicTextField(query,onQuery,modifier=Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color.White.copy(.07f)).padding(13.dp),singleLine=true,textStyle=androidx.compose.ui.text.TextStyle(color=StudioText,fontSize=13.sp),decorationBox={inner->if(query.isEmpty())Text("⌕  Быстрый поиск…",color=StudioMuted);inner()})}
+        StudioCard{
+            Text(title,color=StudioText,fontSize=17.sp,fontWeight=FontWeight.Bold)
+            val interaction=remember { MutableInteractionSource() }
+            val focused by interaction.collectIsFocusedAsState()
+            val focusAlpha by animateFloatAsState(if(focused)1f else 0f,spring(dampingRatio=.7f,stiffness=420f),label="search-focus")
+            BasicTextField(query,onQuery,interactionSource=interaction,modifier=Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color.White.copy(.07f+focusAlpha*.04f)).border(1.dp,StudioAccent.copy(focusAlpha),RoundedCornerShape(12.dp)).padding(13.dp),singleLine=true,textStyle=androidx.compose.ui.text.TextStyle(color=StudioText,fontSize=13.sp),decorationBox={inner->if(query.isEmpty())Text("⌕  Быстрый поиск…",color=StudioMuted);inner()})
+        }
         entries.filter{it.contains(query,true)}.forEachIndexed{i,s->StudioPreset(s,false,listOf(StudioAccent,Color(0xFF48D9C1),Color(0xFFFF8FC7))[i%3]){}}
     }
 }
