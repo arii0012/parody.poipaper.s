@@ -136,7 +136,7 @@ fun PoiPaperStudio(prefs:Prefs,onApplyWallpaper:()->Unit,onStopWallpaper:()->Uni
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.align(alignment).padding(8.dp).width(if(horizontal)width.coerceAtMost(330.dp) else width).heightIn(max=650.dp)
             .shadow(24.dp,RoundedCornerShape(radius.dp)).clip(RoundedCornerShape(radius.dp))
-            .background(Brush.linearGradient(listOf(Color(0xCC202B42).copy(alpha=(alpha+blur/150f).coerceIn(.35f,.96f)),StudioPanel.copy(alpha=alpha.coerceIn(.35f,.96f)),Color(0xAA111827).copy(alpha=alpha.coerceIn(.35f,.96f))))
+            .background(Brush.linearGradient(listOf(Color(0xCC202B42).copy(alpha=(alpha+blur/150f).coerceIn(.35f,.96f)),StudioPanel.copy(alpha=alpha.coerceIn(.35f,.96f)),Color(0xAA111827).copy(alpha=alpha.coerceIn(.35f,.96f)))))
             .border(1.dp,Brush.linearGradient(listOf(Color.White.copy(.34f),Color.White.copy(.04f),StudioAccent.copy(.3f))),RoundedCornerShape(radius.dp)).padding(8.dp),
             verticalArrangement=Arrangement.spacedBy(5.dp)) {
             Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.Center) {
