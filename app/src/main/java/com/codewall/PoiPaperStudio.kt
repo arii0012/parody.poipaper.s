@@ -620,7 +620,7 @@ fun PoiPaperStudio(prefs:Prefs,onApplyWallpaper:()->Unit,onStopWallpaper:()->Uni
                 selectedModel=imported.first
                 prefs.modelId=selectedModel
                 importMessage="Импортировано: ${imported.second}"
-            } else importMessage="Файл не распознан как PoiPaper PM3"
+            } else importMessage="Формат не поддерживается или сетка повреждена"
             importing=false
         }
     }
@@ -647,10 +647,11 @@ fun PoiPaperStudio(prefs:Prefs,onApplyWallpaper:()->Unit,onStopWallpaper:()->Uni
         }
         Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)) {
             Button(onClick={importLauncher.launch(arrayOf("*/*"))},enabled=!importing,shape=RoundedCornerShape(12.dp),colors=ButtonDefaults.buttonColors(containerColor=StudioAccent.copy(.22f))) {
-                if(importing) CircularProgressIndicator(Modifier.size(14.dp),color=StudioAccent,strokeWidth=2.dp) else Text("Импорт .pm3",color=StudioText,fontSize=10.sp)
+                if(importing) CircularProgressIndicator(Modifier.size(14.dp),color=StudioAccent,strokeWidth=2.dp) else Text("Импорт .pm3 / .obj",color=StudioText,fontSize=10.sp)
             }
             if(selectedModel.startsWith("f:")) TextButton(onClick={ModelStore.delete(context,selectedModel);models=ModelStore.list(context);selectedModel="m:0";prefs.modelId=selectedModel}) { Text("Удалить модель",color=StudioMuted,fontSize=10.sp) }
         }
+        Text("Поддерживаются PM3 и OBJ; внешние MTL-текстуры пока не загружаются.",color=StudioMuted,fontSize=9.sp)
         if(importMessage.isNotBlank()) Text(importMessage,color=StudioMuted,fontSize=10.sp)
         Box(Modifier.fillMaxWidth().height(220.dp).clip(RoundedCornerShape(18.dp)).background(Color(0xFF0D1423)),contentAlignment=Alignment.Center) {
             Canvas(Modifier.matchParentSize().pointerInput(model,modelReady){detectDragGestures{_,dragAmount->if(modelReady)model.swipe(dragAmount.x,dragAmount.y)}}) {
