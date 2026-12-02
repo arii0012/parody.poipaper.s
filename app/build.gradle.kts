@@ -22,12 +22,18 @@ android {
     kotlinOptions { jvmTarget = "17" }
 }
 
-androidComponents {
-    onVariants(selector().all()) { variant ->
-        variant.outputs.forEach { output ->
-            output.outputFileName.set("poipaper.apk")
-        }
-    }
+tasks.register<Copy>("copyDebugPoiPaperApk") {
+    dependsOn("assembleDebug")
+    from(layout.buildDirectory.dir("outputs/apk/debug")) { include("*.apk") }
+    into(layout.buildDirectory.dir("outputs/poipaper/debug"))
+    rename { "poipaper.apk" }
+}
+
+tasks.register<Copy>("copyReleasePoiPaperApk") {
+    dependsOn("assembleRelease")
+    from(layout.buildDirectory.dir("outputs/apk/release")) { include("*.apk") }
+    into(layout.buildDirectory.dir("outputs/poipaper/release"))
+    rename { "poipaper.apk" }
 }
 
 dependencies {
