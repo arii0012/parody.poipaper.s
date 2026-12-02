@@ -214,7 +214,7 @@ fun PoiPaperStudio(prefs:Prefs,onApplyWallpaper:()->Unit,onStopWallpaper:()->Uni
 @Composable private fun StudioProfile(prefs:Prefs) {
     val context=LocalContext.current
     val haptic=LocalHapticFeedback.current
-    var used by rememberSaveable { mutableStateOf(prefs.sp.getBoolean("isAltushkaButtonUsed",false)) }
+    var used by rememberSaveable { mutableStateOf((prefs.sp.getBoolean("isAltushkaUsed",false) || prefs.sp.getBoolean("isAltushkaButtonUsed",false))) }
     var launching by rememberSaveable { mutableStateOf(false) }
     val pulse=rememberInfiniteTransition(label="profile-action-pulse")
     val glow by pulse.animateFloat(.25f,.72f,infiniteRepeatable(tween(1100),RepeatMode.Reverse),label="profile-action-glow")
@@ -240,8 +240,12 @@ fun PoiPaperStudio(prefs:Prefs,onApplyWallpaper:()->Unit,onStopWallpaper:()->Uni
                     if(!used && !launching) {
                         launching=true
                         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                        val saved=prefs.sp.edit().putBoolean("isAltushkaButtonUsed",true).commit()
-                        used=saved || prefs.sp.getBoolean("isAltushkaButtonUsed",false)
+                        val saved=prefs.sp.edit()
+                            .putBoolean("isAltushkaUsed",true)
+                            .putBoolean("isAltushkaButtonUsed",true)
+                            .commit()
+                        used=true
+                        if(!saved) prefs.sp.edit().putBoolean("isAltushkaUsed",true).apply()
                         val telegram=Intent(Intent.ACTION_VIEW,Uri.parse("https://t.me/"))
                         try {
                             context.startActivity(telegram)
