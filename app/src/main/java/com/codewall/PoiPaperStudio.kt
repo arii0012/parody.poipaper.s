@@ -236,8 +236,8 @@ fun PoiPaperStudio(prefs:Prefs,onApplyWallpaper:()->Unit,onStopWallpaper:()->Uni
         drawCircle(Color.White.copy(.2f),12.dp.toPx(),Offset(size.width*point.x,size.height*point.y),style=Stroke(2.dp.toPx()))
     }
 }
-@Composable private fun StudioValue(label:String,v:Float,onChange:(Float)->Unit,color:Color) {
-    Row(verticalAlignment=Alignment.CenterVertically){Text(label,color=StudioMuted,fontSize=11.sp);Spacer(Modifier.weight(1f));Text("${(v*100).toInt()}%",color=StudioText,fontSize=10.sp)}
+@Composable private fun StudioValue(label:String,v:Float,onChange:(Float)->Unit,color:Color,valueLabel:String?=null) {
+    Row(verticalAlignment=Alignment.CenterVertically){Text(label,color=StudioMuted,fontSize=11.sp);Spacer(Modifier.weight(1f));Text(valueLabel ?: "${(v*100).toInt()}%",color=StudioText,fontSize=10.sp)}
     Slider(v,onChange,colors=SliderDefaults.colors(activeTrackColor=color,thumbColor=Color.White))
 }
 @Composable private fun StudioPreset(name:String,active:Boolean,color:Color,onClick:()->Unit) {
@@ -285,11 +285,11 @@ fun PoiPaperStudio(prefs:Prefs,onApplyWallpaper:()->Unit,onStopWallpaper:()->Uni
         StudioCard{
             Text("UI Customizer",color=StudioText,fontSize=17.sp,fontWeight=FontWeight.Bold)
             Row(horizontalArrangement=Arrangement.spacedBy(5.dp)){listOf("Слева","Справа","Снизу").forEach{FilterChip(dock==it,{onDock(it)},{Text(it,fontSize=10.sp)})}}
-            StudioValue("Интенсивность стеклянного оттенка",blur/30f,{onBlur(it*30f)},StudioAccent)
+            StudioValue("Интенсивность стеклянного оттенка",blur/30f,{onBlur(it*30f)},StudioAccent,"${blur.toInt()}%")
             StudioValue("Прозрачность",alpha,onAlpha,StudioAccent)
-            StudioValue("Скругление · ${(radius).toInt()} dp",(radius-8f)/24f,{onRadius(8+it*24)},StudioAccent)
-            StudioValue("Размер иконок",icon/36f,{onIcon(16+it*20)},StudioAccent)
-            StudioValue("Автоскрытие · ${hide.toInt()} сек",hide/60f,{onHide(it*60f)},StudioAccent)
+            StudioValue("Скругление",(radius-8f)/24f,{onRadius(8+it*24)},StudioAccent,"${radius.toInt()} dp")
+            StudioValue("Размер иконок",icon/36f,{onIcon(16+it*20)},StudioAccent,"${icon.toInt()} sp")
+            StudioValue("Автоскрытие",hide/60f,{onHide(it*60f)},StudioAccent,"${hide.toInt()} сек")
             Button(onClick=onLayout){Text("Разметка сцены")}
         }
         StudioCard{Text("Визуальная система",color=StudioText,fontWeight=FontWeight.Bold);Text("Стеклянные панели, spring-анимации, тактильная отдача и компактный режим просмотра.",color=StudioMuted,fontSize=11.sp)}
