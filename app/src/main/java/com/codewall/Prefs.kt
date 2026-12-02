@@ -119,6 +119,9 @@ class Prefs(ctx: Context, name: String = "cfg") {
     var modelLight: Float get() = sf("modelLight", 0.9f); set(v) = pf("modelLight", v)
     var modelAxis: Int get() = si("modelAxis", 0); set(v) = pi("modelAxis", v)
     var selectedCharacter: String get() = ss("selectedCharacter", "one-piece:0"); set(v) = ps("selectedCharacter", v)
+    var characterHair: Int get() = si("characterHair", -1); set(v) = pi("characterHair", v)
+    var characterAura: Float get() = sf("characterAura", 1f); set(v) = pf("characterAura", v)
+    var characterHue: Float get() = sf("characterHue", 0f); set(v) = pf("characterHue", v)
     // оформление приложения
     var skin: Int get() = si("skin", 0); set(v) = pi("skin", v)
     var accentCustom: Int get() = si("accentCustom", 0); set(v) = pi("accentCustom", v)
@@ -169,6 +172,6 @@ class Prefs(ctx: Context, name: String = "cfg") {
         )
         val SKIP = setOf("backup", "author", "shuffleAt", "shuffleIdx", "prevLive", "prevStatic")
         val PRESET_SKIP = SKIP + setOf("skin", "accentCustom", "corners", "skinWithTheme", "shuffle", "hud", "uiAnim", "customH", "customS", "customV", "customA", "skinV2", "tutSeen", "tutHide", "tutSteps")
-        val RELOAD_KEYS = setOf("scene", "shapeA", "shapeB", "stamp", "quality", "target", "words", "message", "label", "density", "colorInt", "speed", "bright", "depth", "scale", "glow", "rainbow", "parallax", "touch", "pair", "pairDur", "pairEase", "pairStyle", "lockScene", "lockScale", "lockX", "lockY", "lockBright", "lockSpeed", "lockColorOn", "lockColor", "planetStyle", "ring", "codeText", "holeRings", "giftShape", "heartShape", "galVar", "mxVar", "moon", "modelId", "modelAxis", "asciiOn", "asciiCols", "asciiRamp", "asciiMode", "asciiScan", "asciiBg", "asciiImg", "selectedCharacter")
+        val RELOAD_KEYS = setOf("scene", "shapeA", "shapeB", "stamp", "quality", "target", "words", "message", "label", "density", "colorInt", "speed", "bright", "depth", "scale", "glow", "rainbow", "parallax", "touch", "pair", "pairDur", "pairEase", "pairStyle", "lockScene", "lockScale", "lockX", "lockY", "lockBright", "lockSpeed", "lockColorOn", "lockColor", "planetStyle", "ring", "codeText", "holeRings", "giftShape", "heartShape", "galVar", "mxVar", "moon", "modelId", "modelAxis", "asciiOn", "asciiCols", "asciiRamp", "asciiMode", "asciiScan", "asciiBg", "asciiImg", "selectedCharacter", "characterHair", "characterAura", "characterHue")
     }
 }
