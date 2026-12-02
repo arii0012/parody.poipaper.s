@@ -205,7 +205,7 @@ fun PoiPaperStudio(prefs:Prefs,onApplyWallpaper:()->Unit,onStopWallpaper:()->Uni
         StudioCard {
             Text("Easy / Pro Studio",color=StudioText,fontSize=16.sp,fontWeight=FontWeight.Bold)
             StudioValue("Яркость эффекта",prefs.bright,{prefs.bright=it},color)
-            StudioValue("Скорость анимации",prefs.speed/3f,{prefs.speed=it*3f},color)
+            StudioValue("Скорость анимации",prefs.speed/3f,{prefs.speed=it*3f},color,"${"%.1f".format(prefs.speed)}×")
             Row(verticalAlignment=Alignment.CenterVertically){Text(if(pro)"Глубокая настройка Pro" else "Простая настройка Easy",color=StudioText);Spacer(Modifier.weight(1f));Switch(pro,onPro)}
             AnimatedVisibility(pro){Column {
                 Text("Глубина и масштаб",color=StudioAccent,fontSize=12.sp)
@@ -250,7 +250,7 @@ fun PoiPaperStudio(prefs:Prefs,onApplyWallpaper:()->Unit,onStopWallpaper:()->Uni
 }
 @Composable private fun StudioValue(label:String,v:Float,onChange:(Float)->Unit,color:Color,valueLabel:String?=null) {
     Row(verticalAlignment=Alignment.CenterVertically){Text(label,color=StudioMuted,fontSize=11.sp);Spacer(Modifier.weight(1f));Text(valueLabel ?: "${(v*100).toInt()}%",color=StudioText,fontSize=10.sp)}
-    Slider(v,onChange,colors=SliderDefaults.colors(activeTrackColor=color,thumbColor=Color.White))
+    Slider(v.coerceIn(0f,1f),onChange,colors=SliderDefaults.colors(activeTrackColor=color,thumbColor=Color.White))
 }
 @Composable private fun StudioPreset(name:String,active:Boolean,color:Color,onClick:()->Unit) {
     val scale by animateFloatAsState(if(active)1f else .97f,spring(dampingRatio=.62f,stiffness=520f),label="glide-select-scale")
