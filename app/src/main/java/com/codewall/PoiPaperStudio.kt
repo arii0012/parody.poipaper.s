@@ -200,6 +200,15 @@ fun PoiPaperStudio(prefs:Prefs,onApplyWallpaper:()->Unit,onStopWallpaper:()->Uni
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(StudioPanel).border(1.dp,StudioLine,RoundedCornerShape(22.dp)).padding(15.dp),verticalArrangement=Arrangement.spacedBy(7.dp),content=content)
 }
 @Composable private fun StudioScene(prefs:Prefs,color:Color,previousColor:Color,hue:Float,sat:Float,light:Float,channel:Int,onHue:(Float)->Unit,onSat:(Float)->Unit,onLight:(Float)->Unit,onChannel:(Int)->Unit,pro:Boolean,onPro:(Boolean)->Unit,onRestoreColor:()->Unit,onApply:()->Unit,onBrush:()->Unit) {
+    var bright by rememberSaveable { mutableFloatStateOf(prefs.bright) }
+    var speed by rememberSaveable { mutableFloatStateOf(prefs.speed) }
+    var depth by rememberSaveable { mutableFloatStateOf(prefs.depth) }
+    var scale by rememberSaveable { mutableFloatStateOf(prefs.scale) }
+    var glow by rememberSaveable { mutableStateOf(prefs.glow) }
+    var rainbow by rememberSaveable { mutableStateOf(prefs.rainbow) }
+    var parallax by rememberSaveable { mutableStateOf(prefs.parallax) }
+    var touch by rememberSaveable { mutableStateOf(prefs.touch) }
+    var quality by rememberSaveable { mutableIntStateOf(prefs.quality) }
     Column(verticalArrangement=Arrangement.spacedBy(12.dp)) {
         StudioCard {
             Text("Живой холст",color=StudioText,fontSize=17.sp,fontWeight=FontWeight.Bold)
@@ -219,11 +228,11 @@ fun PoiPaperStudio(prefs:Prefs,onApplyWallpaper:()->Unit,onStopWallpaper:()->Uni
                     Text("Яркость цвета",color=StudioMuted,fontSize=11.sp);Slider(light,onLight,valueRange=.15f..1f)
                 }
                 1 -> {
-                    StudioValue("Интенсивность Bloom",prefs.bright,{prefs.bright=it},color)
-                    Row(verticalAlignment=Alignment.CenterVertically){Text("Свечение включено",color=StudioMuted,fontSize=11.sp);Spacer(Modifier.weight(1f));Switch(prefs.glow,{prefs.glow=it})}
+                    StudioValue("Интенсивность Bloom",bright,{bright=it;prefs.bright=it},color)
+                    Row(verticalAlignment=Alignment.CenterVertically){Text("Свечение включено",color=StudioMuted,fontSize=11.sp);Spacer(Modifier.weight(1f));Switch(glow,{glow=it;prefs.glow=it})}
                 }
                 else -> {
-                    StudioValue("Глубина тени",prefs.depth,{prefs.depth=it},color)
+                    StudioValue("Глубина тени",depth,{depth=it;prefs.depth=it},color)
                     Text("Параллакс и глубина управляют ощущением объёма сцены.",color=StudioMuted,fontSize=10.sp)
                 }
             }
@@ -231,19 +240,19 @@ fun PoiPaperStudio(prefs:Prefs,onApplyWallpaper:()->Unit,onStopWallpaper:()->Uni
         }
         StudioCard {
             Text("Easy / Pro Studio",color=StudioText,fontSize=16.sp,fontWeight=FontWeight.Bold)
-            StudioValue("Яркость эффекта",prefs.bright,{prefs.bright=it},color)
-            StudioValue("Скорость анимации",prefs.speed/3f,{prefs.speed=it*3f},color,"${prefs.speed}×")
+            StudioValue("Яркость эффекта",bright,{bright=it;prefs.bright=it},color)
+            StudioValue("Скорость анимации",speed/3f,{speed=it*3f;prefs.speed=speed},color,"${speed}×")
             Row(verticalAlignment=Alignment.CenterVertically){Text(if(pro)"Глубокая настройка Pro" else "Простая настройка Easy",color=StudioText);Spacer(Modifier.weight(1f));Switch(pro,onPro)}
             AnimatedVisibility(pro){Column {
                 Text("Глубина и масштаб",color=StudioAccent,fontSize=12.sp)
-                StudioValue("Глубина сцены",prefs.depth,{prefs.depth=it},color)
-                StudioValue("Масштаб объектов",prefs.scale/2f,{prefs.scale=it*2f},color)
+                StudioValue("Глубина сцены",depth,{depth=it;prefs.depth=it},color)
+                StudioValue("Масштаб объектов",scale/2f,{scale=it*2f;prefs.scale=scale},color)
                 Row(verticalAlignment=Alignment.CenterVertically){Text("Свечение Bloom",color=StudioMuted,fontSize=11.sp);Spacer(Modifier.weight(1f));Switch(prefs.glow,{prefs.glow=it})}
-                Row(verticalAlignment=Alignment.CenterVertically){Text("Радужный режим",color=StudioMuted,fontSize=11.sp);Spacer(Modifier.weight(1f));Switch(prefs.rainbow,{prefs.rainbow=it})}
-                Row(verticalAlignment=Alignment.CenterVertically){Text("Параллакс",color=StudioMuted,fontSize=11.sp);Spacer(Modifier.weight(1f));Switch(prefs.parallax,{prefs.parallax=it})}
-                Row(verticalAlignment=Alignment.CenterVertically){Text("Отклик на касания",color=StudioMuted,fontSize=11.sp);Spacer(Modifier.weight(1f));Switch(prefs.touch,{prefs.touch=it})}
+                Row(verticalAlignment=Alignment.CenterVertically){Text("Радужный режим",color=StudioMuted,fontSize=11.sp);Spacer(Modifier.weight(1f));Switch(rainbow,{rainbow=it;prefs.rainbow=it})}
+                Row(verticalAlignment=Alignment.CenterVertically){Text("Параллакс",color=StudioMuted,fontSize=11.sp);Spacer(Modifier.weight(1f));Switch(parallax,{parallax=it;prefs.parallax=it})}
+                Row(verticalAlignment=Alignment.CenterVertically){Text("Отклик на касания",color=StudioMuted,fontSize=11.sp);Spacer(Modifier.weight(1f));Switch(touch,{touch=it;prefs.touch=it})}
                 Text("Качество рендера",color=StudioMuted,fontSize=11.sp)
-                Row(horizontalArrangement=Arrangement.spacedBy(6.dp)){listOf("Эко","Баланс","Макс").forEachIndexed{i,s->FilterChip(prefs.quality==i,{prefs.quality=i},{Text(s,fontSize=10.sp)})}}
+                Row(horizontalArrangement=Arrangement.spacedBy(6.dp)){listOf("Эко","Баланс","Макс").forEachIndexed{i,s->FilterChip(quality==i,{quality=i;prefs.quality=i},{Text(s,fontSize=10.sp)})}}
             }}
             Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){OutlinedButton(onClick=onBrush){Text("Рисовать")};Button(onClick=onApply){Text("Применить")}}
         }
@@ -307,6 +316,12 @@ fun PoiPaperStudio(prefs:Prefs,onApplyWallpaper:()->Unit,onStopWallpaper:()->Uni
     }
 }
 @Composable private fun StudioShaderLibrary(prefs:Prefs) {
+    var asciiOn by rememberSaveable { mutableStateOf(prefs.asciiOn) }
+    var asciiMode by rememberSaveable { mutableIntStateOf(prefs.asciiMode) }
+    var asciiRamp by rememberSaveable { mutableIntStateOf(prefs.asciiRamp) }
+    var asciiCols by rememberSaveable { mutableIntStateOf(prefs.asciiCols) }
+    var asciiScan by rememberSaveable { mutableFloatStateOf(prefs.asciiScan) }
+    var asciiBg by rememberSaveable { mutableFloatStateOf(prefs.asciiBg) }
     StudioCard {
         Text("AGSL / Canvas Shader Engine",color=StudioText,fontSize=17.sp,fontWeight=FontWeight.Bold)
         Text(if(Build.VERSION.SDK_INT>=33)"RuntimeShader · GPU · Android 13+" else "Canvas fallback · совместимый режим",color=StudioAccent,fontSize=11.sp)
@@ -315,19 +330,19 @@ fun PoiPaperStudio(prefs:Prefs,onApplyWallpaper:()->Unit,onStopWallpaper:()->Uni
                 Text("ASCII поверх любой сцены",color=StudioText,fontSize=12.sp)
                 Text("Преобразование изображения в символьную графику",color=StudioMuted,fontSize=10.sp)
             }
-            Switch(prefs.asciiOn,{prefs.asciiOn=it})
+            Switch(asciiOn,{asciiOn=it;prefs.asciiOn=it})
         }
         Text("Режим",color=StudioMuted,fontSize=11.sp)
         Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(5.dp)) {
-            AsciiFx.MODES.forEachIndexed { i,name -> FilterChip(prefs.asciiMode==i,{prefs.asciiMode=i},{Text(name,fontSize=10.sp)}) }
+            AsciiFx.MODES.forEachIndexed { i,name -> FilterChip(asciiMode==i,{asciiMode=i;prefs.asciiMode=i},{Text(name,fontSize=10.sp)}) }
         }
         Text("Символьный набор",color=StudioMuted,fontSize=11.sp)
         Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(5.dp)) {
-            AsciiFx.RAMP_NAMES.forEachIndexed { i,name -> FilterChip(prefs.asciiRamp==i,{prefs.asciiRamp=i},{Text(name,fontSize=10.sp)}) }
+            AsciiFx.RAMP_NAMES.forEachIndexed { i,name -> FilterChip(asciiRamp==i,{asciiRamp=i;prefs.asciiRamp=i},{Text(name,fontSize=10.sp)}) }
         }
-        StudioValue("Плотность · ${prefs.asciiCols} колонок",(prefs.asciiCols-30f)/130f,{prefs.asciiCols=30+(it*130f).toInt()},StudioAccent,"${prefs.asciiCols}")
-        StudioValue("Сканирующая волна",prefs.asciiScan,{prefs.asciiScan=it},StudioAccent)
-        StudioValue("Яркость фона",prefs.asciiBg,{prefs.asciiBg=it},StudioAccent)
+        StudioValue("Плотность · ${asciiCols} колонок",(asciiCols-30f)/130f,{asciiCols=30+(it*130f).toInt();prefs.asciiCols=asciiCols},StudioAccent,"${asciiCols}")
+        StudioValue("Сканирующая волна",asciiScan,{asciiScan=it;prefs.asciiScan=it},StudioAccent)
+        StudioValue("Яркость фона",asciiBg,{asciiBg=it;prefs.asciiBg=it},StudioAccent)
         Text("На Android 13+ применяется AGSL GPU-шейдер. На старых версиях включается Canvas-рендер с меньшей плотностью.",color=StudioMuted,fontSize=10.sp)
     }
 }
@@ -342,6 +357,11 @@ fun PoiPaperStudio(prefs:Prefs,onApplyWallpaper:()->Unit,onStopWallpaper:()->Uni
     }
 }
 @Composable private fun StudioPreview(prefs:Prefs) {
+    var modelStyle by rememberSaveable { mutableIntStateOf(prefs.modelStyle) }
+    var modelScale by rememberSaveable { mutableFloatStateOf(prefs.modelScale) }
+    var modelSpin by rememberSaveable { mutableFloatStateOf(prefs.modelSpin) }
+    var modelShine by rememberSaveable { mutableFloatStateOf(prefs.modelShine) }
+    var modelLight by rememberSaveable { mutableFloatStateOf(prefs.modelLight) }
     val context=LocalContext.current
     val model=remember(context,prefs.modelId,prefs.modelAxis) { ModelRenderer(context,prefs).also { it.build() } }
     val motion=rememberInfiniteTransition(label="model-preview-motion")
@@ -359,15 +379,15 @@ fun PoiPaperStudio(prefs:Prefs,onApplyWallpaper:()->Unit,onStopWallpaper:()->Uni
                 Row(horizontalArrangement=Arrangement.spacedBy(5.dp)) {
                     group.forEach { name ->
                         val index=styles.indexOf(name)
-                        FilterChip(prefs.modelStyle==index,{prefs.modelStyle=index},{Text(name,fontSize=9.sp)})
+                        FilterChip(modelStyle==index,{modelStyle=index;prefs.modelStyle=index},{Text(name,fontSize=9.sp)})
                     }
                 }
             }
         }
-        StudioValue("Масштаб",prefs.modelScale/2f,{prefs.modelScale=it*2f},StudioAccent,"${prefs.modelScale}×")
-        StudioValue("Скорость вращения",prefs.modelSpin/2f,{prefs.modelSpin=it*2f},StudioAccent,"${prefs.modelSpin}×")
-        StudioValue("Блеск материала",prefs.modelShine,{prefs.modelShine=it},StudioAccent)
-        StudioValue("Сила освещения",prefs.modelLight/2f,{prefs.modelLight=it*2f},StudioAccent)
+        StudioValue("Масштаб",modelScale/2f,{modelScale=it*2f;prefs.modelScale=modelScale},StudioAccent,"${modelScale}×")
+        StudioValue("Скорость вращения",modelSpin/2f,{modelSpin=it*2f;prefs.modelSpin=modelSpin},StudioAccent,"${modelSpin}×")
+        StudioValue("Блеск материала",modelShine,{modelShine=it;prefs.modelShine=it},StudioAccent)
+        StudioValue("Сила освещения",modelLight/2f,{modelLight=it*2f;prefs.modelLight=modelLight},StudioAccent)
     }
 }
 @Composable private fun StudioSettings(dock:String,onDock:(String)->Unit,blur:Float,onBlur:(Float)->Unit,alpha:Float,onAlpha:(Float)->Unit,radius:Float,onRadius:(Float)->Unit,icon:Float,onIcon:(Float)->Unit,hide:Float,onHide:(Float)->Unit,onLayout:()->Unit) {
