@@ -3,6 +3,9 @@ package com.codewall
 
 import android.graphics.Color as AndroidColor
 import android.app.WallpaperManager
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.*
@@ -52,7 +55,13 @@ fun PoiPaperStudio(prefs:Prefs,onApplyWallpaper:()->Unit,onStopWallpaper:()->Uni
     var channel by rememberSaveable { mutableIntStateOf(0) }
     var preset by rememberSaveable { mutableIntStateOf(0) }
     val context=LocalContext.current
+    val lifecycleOwner=LocalLifecycleOwner.current
     var running by rememberSaveable { mutableStateOf(WallpaperManager.getInstance(context).wallpaperInfo?.packageName == context.packageName) }
+    DisposableEffect(lifecycleOwner,context) {
+        val observer=LifecycleEventObserver { _,event -> if(event==Lifecycle.Event.ON_RESUME) running=WallpaperManager.getInstance(context).wallpaperInfo?.packageName==context.packageName }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
     var dock by rememberSaveable { mutableStateOf(prefs.sp.getString("studio_dock","Слева") ?: "Слева") }
     var blur by rememberSaveable { mutableFloatStateOf(prefs.sp.getFloat("studio_blur",18f)) }
     var alpha by rememberSaveable { mutableFloatStateOf(prefs.sp.getFloat("studio_alpha",.78f)) }
@@ -78,7 +87,7 @@ fun PoiPaperStudio(prefs:Prefs,onApplyWallpaper:()->Unit,onStopWallpaper:()->Uni
                     Text(nav[page].title,color=StudioText,fontSize=24.sp,fontWeight=FontWeight.Bold)
                     Text("PoiPaper 5.0 · Ultimate Studio",color=StudioMuted,fontSize=12.sp)
                 }
-                Button(onClick={haptic.performHapticFeedback(HapticFeedbackType.LongPress);if(running){onStopWallpaper();running=false}else{onApplyWallpaper();running=true}},shape=RoundedCornerShape(15.dp),colors=ButtonDefaults.buttonColors(containerColor=color.copy(.24f))) {
+                Button(onClick={haptic.performHapticFeedback(HapticFeedbackType.LongPress);if(running){onStopWallpaper()}else{onApplyWallpaper()}},shape=RoundedCornerShape(15.dp),colors=ButtonDefaults.buttonColors(containerColor=color.copy(.24f))) {
                     Text(if(running)"Остановить" else "Запустить обои",color=StudioText,fontSize=11.sp)
                 }
             }
@@ -251,9 +260,9 @@ fun PoiPaperStudio(prefs:Prefs,onApplyWallpaper:()->Unit,onStopWallpaper:()->Uni
         StudioCard{
             Text("UI Customizer",color=StudioText,fontSize=17.sp,fontWeight=FontWeight.Bold)
             Row(horizontalArrangement=Arrangement.spacedBy(5.dp)){listOf("Слева","Справа","Снизу").forEach{FilterChip(dock==it,{onDock(it)},{Text(it,fontSize=10.sp)})}}
-            StudioValue("Матирование стекла · ${blur.toInt()}",blur/30f,{onBlur(it*30f)},StudioAccent)
+            StudioValue("Интенсивность стеклянного оттенка",blur/30f,{onBlur(it*30f)},StudioAccent)
             StudioValue("Прозрачность",alpha,onAlpha,StudioAccent)
-            StudioValue("Скругление · ${(8+radius*24).toInt()} dp",radius,{onRadius(8+it*24)},StudioAccent)
+            StudioValue("Скругление · ${(radius).toInt()} dp",(radius-8f)/24f,{onRadius(8+it*24)},StudioAccent)
             StudioValue("Размер иконок",icon/36f,{onIcon(16+it*20)},StudioAccent)
             StudioValue("Автоскрытие · ${hide.toInt()} сек",hide/60f,{onHide(it*60f)},StudioAccent)
             Button(onClick=onLayout){Text("Разметка сцены")}
