@@ -1,6 +1,7 @@
 package com.codewall
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.BlurMaskFilter
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Matrix
@@ -18,8 +19,13 @@ import kotlin.math.sqrt
  * любой фигуры (фото внутри сердца, звезды, капли…). Тяжёлая работа — один раз, в фоновом потоке.
  */
 object ImageFx {
-    val EFFECTS = listOf("Без эффекта", "Neon Edges", "Duotone", "Pixel Art", "Blur", "Vignette", "Glitch", "VHS Horror", "Fisheye", "Deep Fried 144p")
+    val EFFECTS = listOf(
+        "Без эффекта", "Neon Edges", "Duotone", "Pixel Art", "Blur", "Vignette",
+        "Glitch", "VHS Horror", "Fisheye", "Deep Fried 144p", "Anime Bloom",
+        "Manga Screentone", "ASCII-код", "Dither"
+    )
     val FITS = listOf("Cover", "Contain", "Stretch")
+    val BLENDS = listOf("Обычный", "Multiply", "Screen", "Add", "Soft Light")
 
     private fun r(p: Int) = (p shr 16) and 255
     private fun g(p: Int) = (p shr 8) and 255
@@ -27,36 +33,172 @@ object ImageFx {
     private fun cl(v: Float): Int = v.toInt().coerceIn(0, 255)
     private fun pack(a: Int, rr: Int, gg: Int, bb: Int) = (a shl 24) or (rr shl 16) or (gg shl 8) or bb
 
-    /** Возвращает готовую картинку. Если задана маска, размер картинки повторяет пропорции маски. */
     fun render(src: Bitmap, size: Int, fit: Int, effect: Int, mask: Bitmap?, c1: Int, c2: Int): Bitmap {
-        var bw = size; var bh = size
+        return render(
+            src, size, fit, effect, mask, c1, c2,
+            1f, 0f, 0f, 0f, 1f, 0, c1, 0f, 0f, 0f
+        )
+    }
+
+    /**
+     * Render a photo through a code-shape mask. Pan is normalized to the output size;
+     * zoom, rotation, opacity, blend and edge treatments are applied before returning.
+     */
+    fun render(
+        src: Bitmap,
+        size: Int,
+        fit: Int,
+        effect: Int,
+        mask: Bitmap?,
+        c1: Int,
+        c2: Int,
+        zoom: Float,
+        panX: Float,
+        panY: Float,
+        rotation: Float,
+        opacity: Float,
+        blend: Int,
+        outlineColor: Int,
+        outlineWidth: Float,
+        glowRadius: Float,
+        shadowRadius: Float
+    ): Bitmap {
+        var outWidth = size
+        var outHeight = size
         if (mask != null) {
-            val k = min(size.toFloat() / mask.width, size.toFloat() / mask.height)
-            bw = max(8, (mask.width * k).toInt()); bh = max(8, (mask.height * k).toInt())
+            val scale = min(size.toFloat() / mask.width, size.toFloat() / mask.height)
+            outWidth = max(8, (mask.width * scale).toInt())
+            outHeight = max(8, (mask.height * scale).toInt())
         }
-        var bmp = Bitmap.createBitmap(bw, bh, Bitmap.Config.ARGB_8888)
-        val cv = Canvas(bmp)
-        val sw = src.width.toFloat(); val sh = src.height.toFloat()
-        val sx: Float; val sy: Float
+
+        val photo = Bitmap.createBitmap(outWidth, outHeight, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(photo)
+        when (blend) {
+            1 -> canvas.drawColor(Color.WHITE)
+            2, 3 -> canvas.drawColor(Color.BLACK)
+            4 -> canvas.drawColor(Color.rgb(128, 128, 128))
+            else -> canvas.drawColor(Color.TRANSPARENT, PorterDuff.Mode.CLEAR)
+        }
+
+        val sourceWidth = src.width.toFloat()
+        val sourceHeight = src.height.toFloat()
+        val scaleX: Float
+        val scaleY: Float
         when (fit) {
-            0 -> { val k = max(bw / sw, bh / sh); sx = k; sy = k }
-            1 -> { val k = min(bw / sw, bh / sh); sx = k; sy = k }
-            else -> { sx = bw / sw; sy = bh / sh }
+            0 -> {
+                val scale = max(outWidth / sourceWidth, outHeight / sourceHeight) * zoom.coerceIn(.5f, 4f)
+                scaleX = scale
+                scaleY = scale
+            }
+            1 -> {
+                val scale = min(outWidth / sourceWidth, outHeight / sourceHeight) * zoom.coerceIn(.5f, 4f)
+                scaleX = scale
+                scaleY = scale
+            }
+            else -> {
+                scaleX = outWidth / sourceWidth * zoom.coerceIn(.5f, 4f)
+                scaleY = outHeight / sourceHeight * zoom.coerceIn(.5f, 4f)
+            }
         }
-        val m = Matrix()
-        m.setScale(sx, sy)
-        m.postTranslate((bw - sw * sx) / 2f, (bh - sh * sy) / 2f)
-        cv.drawBitmap(src, m, Paint(Paint.FILTER_BITMAP_FLAG))
-        bmp = applyEffect(bmp, effect, c1, c2)
-        if (mask == null) return bmp
-        val out = Bitmap.createBitmap(bw, bh, Bitmap.Config.ARGB_8888)
-        val oc = Canvas(out)
-        oc.drawBitmap(bmp, 0f, 0f, null)
-        val mp = Paint(Paint.FILTER_BITMAP_FLAG)
-        mp.xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_IN)
-        oc.drawBitmap(mask, null, RectF(0f, 0f, bw.toFloat(), bh.toFloat()), mp)
-        bmp.recycle()
-        return out
+
+        val matrix = Matrix()
+        matrix.setScale(scaleX, scaleY)
+        matrix.postRotate(rotation.coerceIn(-180f, 180f), outWidth / 2f, outHeight / 2f)
+        matrix.postTranslate(
+            (outWidth - sourceWidth * scaleX) / 2f + panX.coerceIn(-1f, 1f) * outWidth,
+            (outHeight - sourceHeight * scaleY) / 2f + panY.coerceIn(-1f, 1f) * outHeight
+        )
+
+        val photoPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply {
+            alpha = (opacity.coerceIn(0f, 1f) * 255f).toInt()
+            xfermode = when (blend) {
+                1 -> PorterDuffXfermode(PorterDuff.Mode.MULTIPLY)
+                2 -> PorterDuffXfermode(PorterDuff.Mode.SCREEN)
+                3 -> PorterDuffXfermode(PorterDuff.Mode.ADD)
+                4 -> PorterDuffXfermode(PorterDuff.Mode.SRC_ATOP)
+                else -> null
+            }
+        }
+        canvas.drawBitmap(src, matrix, photoPaint)
+        photoPaint.xfermode = null
+
+        val effected = applyEffect(photo, effect, c1, c2)
+        if (effected !== photo && !photo.isRecycled) photo.recycle()
+        if (mask == null) return effected
+
+        val result = Bitmap.createBitmap(outWidth, outHeight, Bitmap.Config.ARGB_8888)
+        val resultCanvas = Canvas(result)
+        val scaledMask = if (mask.width == outWidth && mask.height == outHeight) {
+            mask
+        } else {
+            Bitmap.createScaledBitmap(mask, outWidth, outHeight, true)
+        }
+        val maskPixels = IntArray(outWidth * outHeight)
+        scaledMask.getPixels(maskPixels, 0, outWidth, 0, 0, outWidth, outHeight)
+
+        if (shadowRadius > 0f) {
+            val shadowPixels = IntArray(maskPixels.size) { index ->
+                val alpha = Color.alpha(maskPixels[index])
+                (alpha shl 24)
+            }
+            val shadowBitmap = Bitmap.createBitmap(outWidth, outHeight, Bitmap.Config.ARGB_8888)
+            shadowBitmap.setPixels(shadowPixels, 0, outWidth, 0, 0, outWidth, outHeight)
+            val shadowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = Color.BLACK
+                maskFilter = BlurMaskFilter((shadowRadius * size / 120f).coerceAtLeast(1f), BlurMaskFilter.Blur.NORMAL)
+            }
+            val offset = shadowRadius * size / 160f
+            resultCanvas.drawBitmap(shadowBitmap, offset, offset, shadowPaint)
+            shadowBitmap.recycle()
+        }
+
+        if (glowRadius > 0f || outlineWidth > 0f) {
+            val edgePixels = IntArray(maskPixels.size)
+            val outline = outlineColor or 0xFF000000.toInt()
+            val thickness = outlineWidth.toInt().coerceIn(0, 12)
+            for (y in 0 until outHeight) {
+                for (x in 0 until outWidth) {
+                    val index = y * outWidth + x
+                    if (Color.alpha(maskPixels[index]) <= 8) continue
+                    var edge = false
+                    for (step in 1..max(1, thickness)) {
+                        if (x - step < 0 || x + step >= outWidth || y - step < 0 || y + step >= outHeight ||
+                            Color.alpha(maskPixels[y * outWidth + max(0, x - step)]) <= 8 ||
+                            Color.alpha(maskPixels[y * outWidth + min(outWidth - 1, x + step)]) <= 8 ||
+                            Color.alpha(maskPixels[max(0, y - step) * outWidth + x]) <= 8 ||
+                            Color.alpha(maskPixels[min(outHeight - 1, y + step) * outWidth + x]) <= 8
+                        ) {
+                            edge = true
+                            break
+                        }
+                    }
+                    if (edge) edgePixels[index] = outline
+                }
+            }
+            val edgeBitmap = Bitmap.createBitmap(outWidth, outHeight, Bitmap.Config.ARGB_8888)
+            edgeBitmap.setPixels(edgePixels, 0, outWidth, 0, 0, outWidth, outHeight)
+            if (glowRadius > 0f) {
+                val glowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                    color = outline
+                    maskFilter = BlurMaskFilter((glowRadius * size / 120f).coerceAtLeast(1f), BlurMaskFilter.Blur.NORMAL)
+                }
+                resultCanvas.drawBitmap(edgeBitmap, 0f, 0f, glowPaint)
+            }
+            resultCanvas.drawBitmap(effected, 0f, 0f, null)
+            if (outlineWidth > 0f) resultCanvas.drawBitmap(edgeBitmap, 0f, 0f, Paint(Paint.ANTI_ALIAS_FLAG))
+            edgeBitmap.recycle()
+        } else {
+            resultCanvas.drawBitmap(effected, 0f, 0f, null)
+        }
+
+        val destination = RectF(0f, 0f, outWidth.toFloat(), outHeight.toFloat())
+        val maskPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply {
+            xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_IN)
+        }
+        resultCanvas.drawBitmap(scaledMask, null, destination, maskPaint)
+        if (scaledMask !== mask) scaledMask.recycle()
+        if (!effected.isRecycled) effected.recycle()
+        return result
     }
 
     private fun applyEffect(bmp: Bitmap, e: Int, c1: Int, c2: Int): Bitmap {
