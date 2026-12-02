@@ -6,29 +6,35 @@ plugins {
 android {
     namespace = "com.codewall"
     compileSdk = 34
-
     defaultConfig {
         applicationId = "com.codewall"
         minSdk = 26
         targetSdk = 34
-        versionCode = 11
-        versionName = "3.1-ui-ascii"
+        versionCode = 12
+        versionName = "5.0.0-ultimate-studio"
     }
-
+    buildFeatures { compose = true }
+    composeOptions { kotlinCompilerExtensionVersion = "1.5.14" }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
     kotlinOptions { jvmTarget = "17" }
-
-    // Итоговый файл называется poipaper.apk (а не app-debug.apk).
     applicationVariants.all {
         outputs.all {
-            try {
-                javaClass.getMethod("setOutputFileName", String::class.java).invoke(this, "poipaper.apk")
-            } catch (e: Exception) {
-                // если у версии Gradle нет такого метода, имя задаст шаг в GitHub Actions
-            }
+            try { javaClass.getMethod("setOutputFileName", String::class.java).invoke(this, "poipaper.apk") }
+            catch (_: Exception) { /* GitHub Actions also normalizes the artifact filename. */ }
         }
     }
+}
+dependencies {
+    implementation("androidx.core:core-ktx:1.13.1")
+    implementation("androidx.activity:activity-ktx:1.9.0")
+    implementation("androidx.compose.ui:ui:1.6.8")
+    implementation("androidx.compose.ui:ui-graphics:1.6.8")
+    implementation("androidx.compose.ui:ui-tooling-preview:1.6.8")
+    implementation("androidx.compose.foundation:foundation:1.6.8")
+    implementation("androidx.compose.animation:animation:1.6.8")
+    implementation("androidx.compose.material3:material3:1.2.1")
+    implementation("androidx.compose.runtime:runtime-saveable:1.6.8")
 }
