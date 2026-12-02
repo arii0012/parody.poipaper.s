@@ -13,17 +13,25 @@ class MeshRegressionTest {
         ).cleaned()
 
         assertEquals(1, mesh.triCount)
-        val centerX = (mesh.v[0] + mesh.v[3] + mesh.v[6]) / 3f
-        val centerY = (mesh.v[1] + mesh.v[4] + mesh.v[7]) / 3f
-        assertEquals(0f, centerX, 0.0001f)
-        assertEquals(0f, centerY, 0.0001f)
+        var minX = Float.POSITIVE_INFINITY
+        var maxX = Float.NEGATIVE_INFINITY
+        var minY = Float.POSITIVE_INFINITY
+        var maxY = Float.NEGATIVE_INFINITY
+        var minZ = Float.POSITIVE_INFINITY
+        var maxZ = Float.NEGATIVE_INFINITY
         var radius = 0f
         for (i in 0 until mesh.vertCount) {
             val x = mesh.v[i * 3]
             val y = mesh.v[i * 3 + 1]
             val z = mesh.v[i * 3 + 2]
+            minX = kotlin.math.min(minX, x); maxX = kotlin.math.max(maxX, x)
+            minY = kotlin.math.min(minY, y); maxY = kotlin.math.max(maxY, y)
+            minZ = kotlin.math.min(minZ, z); maxZ = kotlin.math.max(maxZ, z)
             radius = kotlin.math.max(radius, kotlin.math.sqrt(x * x + y * y + z * z))
         }
+        assertEquals(0f, minX + maxX, 0.0001f)
+        assertEquals(0f, minY + maxY, 0.0001f)
+        assertEquals(0f, minZ + maxZ, 0.0001f)
         assertEquals(1f, radius, 0.0001f)
     }
 
