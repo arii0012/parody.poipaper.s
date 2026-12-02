@@ -22,6 +22,19 @@ jobs:
       - name: Verify AndroidX configuration
         run: grep -qx 'android.useAndroidX=true' gradle.properties
 
+      - name: Verify character catalog
+        run: |
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          source = Path("app/src/main/java/com/codewall/CharacterCatalog.kt").read_text()
+          groups = re.findall(r'group\("([^"]+)",\s*"([^"]+)",\s*[0-9.]+f,\s*"([^"]+)"\)', source)
+          total = sum(len(names.split("|")) for _, _, names in groups)
+          assert len(groups) == 23, f"Expected 23 universes, got {len(groups)}"
+          assert total >= 200, f"Expected 200+ characters, got {total}"
+          print(f"Verified {len(groups)} universes and {total} characters")
+          PY
+
       - name: Set up Java 17
         uses: actions/setup-java@v4
         with:
