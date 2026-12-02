@@ -15,6 +15,7 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.*
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.material3.*
@@ -352,6 +353,58 @@ fun PoiPaperStudio(prefs:Prefs,onApplyWallpaper:()->Unit,onStopWallpaper:()->Uni
     Column(verticalArrangement=Arrangement.spacedBy(5.dp)) {
         Text(label,color=StudioMuted,fontSize=11.sp)
         BasicTextField(value,onChange,modifier=Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color.White.copy(.06f)).border(1.dp,StudioLine,RoundedCornerShape(12.dp)).padding(11.dp),singleLine=!multiline,maxLines=if(multiline)5 else 1,textStyle=androidx.compose.ui.text.TextStyle(color=StudioText,fontSize=12.sp,lineHeight=17.sp),decorationBox={inner->if(value.isEmpty())Text("Введите текст…",color=StudioMuted,fontSize=12.sp);inner()})
+    }
+}
+@Composable private fun StudioCharacterLibrary(prefs:Prefs) {
+    var universe by rememberSaveable { mutableStateOf("Все") }
+    var selected by rememberSaveable { mutableStateOf(prefs.selectedCharacter) }
+    var query by rememberSaveable { mutableStateOf("") }
+    val entries=CharacterCatalog.all.filter { (universe=="Все" || it.universe==universe) && (query.isBlank() || it.name.contains(query,true) || it.universe.contains(query,true)) }
+    val selectedEntry=CharacterCatalog.find(selected) ?: CharacterCatalog.all.first()
+    val previewMotion=rememberInfiniteTransition(label="character-preview")
+    val previewTime by previewMotion.animateFloat(0f,12f,infiniteRepeatable(tween(12000),RepeatMode.Restart),label="character-preview-time")
+    StudioCard {
+        Text("Character Universe",color=StudioText,fontSize=17.sp,fontWeight=FontWeight.Bold)
+        Text("${CharacterCatalog.all.size} героев · ${CharacterCatalog.universes.size} вселенных · оригинальные стилизованные аватары",color=StudioMuted,fontSize=10.sp)
+        Canvas(Modifier.fillMaxWidth().height(178.dp).clip(RoundedCornerShape(18.dp))) {
+            drawIntoCanvas { CharacterArt.draw(it.nativeCanvas,size.width,size.height,previewTime,selectedEntry.id,prefs.colorInt) }
+        }
+        Text(selectedEntry.name,color=StudioText,fontSize=16.sp,fontWeight=FontWeight.Bold)
+        Text(selectedEntry.universe,color=StudioMuted,fontSize=10.sp)
+        Button(onClick={
+            prefs.selectedCharacter=selectedEntry.id
+            prefs.scene=9
+            prefs.colorInt=AndroidColor.HSVToColor(floatArrayOf(selectedEntry.hue,.68f,.96f))
+        },shape=RoundedCornerShape(13.dp),colors=ButtonDefaults.buttonColors(containerColor=StudioAccent.copy(.24f))) {
+            Text("Установить персонажа на обои",color=StudioText,fontSize=11.sp)
+        }
+        BasicTextField(query,{query=it},modifier=Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color.White.copy(.07f)).padding(11.dp),singleLine=true,textStyle=androidx.compose.ui.text.TextStyle(color=StudioText,fontSize=12.sp),decorationBox={inner->if(query.isEmpty())Text("Поиск персонажа или вселенной…",color=StudioMuted,fontSize=12.sp);inner()})
+        Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(5.dp)) {
+            FilterChip(universe=="Все",{universe="Все"},{Text("Все",fontSize=10.sp)})
+            CharacterCatalog.universes.forEach { name -> FilterChip(universe==name,{universe=name},{Text(name,fontSize=10.sp)}) }
+        }
+        Text("КАТАЛОГ · ${entries.size}",color=StudioMuted,fontSize=10.sp,fontWeight=FontWeight.Bold)
+        val rows=entries.chunked(3)
+        LazyColumn(Modifier.fillMaxWidth().height(430.dp),verticalArrangement=Arrangement.spacedBy(7.dp)) {
+            items(rows.size) { rowIndex ->
+                val row=rows[rowIndex]
+                Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(7.dp)) {
+                    row.forEach { entry ->
+                        StudioCharacterTile(entry,selected==entry.id,Modifier.weight(1f)){selected=entry.id}
+                    }
+                    repeat(3-row.size){Spacer(Modifier.weight(1f))}
+                }
+            }
+        }
+    }
+}
+@Composable private fun StudioCharacterTile(entry:PoiCharacter,selected:Boolean,modifier:Modifier=Modifier,onClick:()->Unit) {
+    Column(modifier.clip(RoundedCornerShape(13.dp)).background(if(selected)StudioAccent.copy(.15f) else StudioPanel).border(1.dp,if(selected)StudioAccent else StudioLine,RoundedCornerShape(13.dp)).clickable(onClick=onClick).padding(6.dp),horizontalAlignment=Alignment.CenterHorizontally) {
+        Canvas(Modifier.fillMaxWidth().height(74.dp).clip(RoundedCornerShape(9.dp))) {
+            drawIntoCanvas { CharacterArt.draw(it.nativeCanvas,size.width,size.height,0f,entry.id,AndroidColor.HSVToColor(floatArrayOf(entry.hue,.7f,.95f))) }
+        }
+        Text(entry.name,color=StudioText,fontSize=9.sp,maxLines=1)
+        Text(entry.universe,color=StudioMuted,fontSize=8.sp,maxLines=1)
     }
 }
 @Composable private fun StudioShapeLibrary(prefs:Prefs) {
