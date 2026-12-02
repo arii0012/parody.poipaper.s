@@ -249,7 +249,8 @@ fun PoiPaperStudio(prefs:Prefs,onApplyWallpaper:()->Unit,onStopWallpaper:()->Uni
     }
 }
 @Composable private fun StudioValue(label:String,v:Float,onChange:(Float)->Unit,color:Color,valueLabel:String?=null) {
-    Row(verticalAlignment=Alignment.CenterVertically){Text(label,color=StudioMuted,fontSize=11.sp);Spacer(Modifier.weight(1f));Text(valueLabel ?: "${(v*100).toInt()}%",color=StudioText,fontSize=10.sp)}
+    val animatedValue by animateFloatAsState(v,spring(dampingRatio=.78f,stiffness=500f),label="slider-value")
+    Row(verticalAlignment=Alignment.CenterVertically){Text(label,color=StudioMuted,fontSize=11.sp);Spacer(Modifier.weight(1f));Text(valueLabel ?: "${(animatedValue*100).toInt()}%",color=StudioText,fontSize=10.sp)}
     Slider(v.coerceIn(0f,1f),onChange,colors=SliderDefaults.colors(activeTrackColor=color,thumbColor=Color.White))
 }
 @Composable private fun StudioPreset(name:String,active:Boolean,color:Color,onClick:()->Unit) {
