@@ -59,6 +59,21 @@ class MainActivity : Activity() {
         rootFrame.setBackgroundColor(ui.BG)
         backdrop = ThemeBackdrop(this)
         backdrop.running = p.uiAnim
+        rootFrame.addView(backdrop, FrameLayout.LayoutParams(-1, -1))
+        val studio = androidx.compose.ui.platform.ComposeView(this)
+        studio.setContent {
+            PoiPaperStudio(
+                prefs = p,
+                onApplyWallpaper = { applyWallpaper() },
+                onOpenBrush = { startActivity(Intent(this, BrushActivity::class.java)) },
+                onOpenLayout = { startActivity(Intent(this, LayoutActivity::class.java)) }
+            )
+        }
+        rootFrame.addView(studio, FrameLayout.LayoutParams(-1, -1))
+        setContentView(rootFrame)
+        rootFrame.alpha = 0f
+        rootFrame.animate().alpha(1f).setDuration(320).start()
+        return
         val root = LinearLayout(this)
         root.orientation = LinearLayout.VERTICAL
 
@@ -112,8 +127,8 @@ class MainActivity : Activity() {
         backdrop.invalidate()
         if (awaitingInstall) {
             awaitingInstall = false
-            if (isActive()) { Banner.show(rootFrame, ui, "Успешно! Всё сделано, живые обои запущены"); if (tab == 0) showTab(0) }
-        } else if (started && (tab == 0)) showTab(0)
+            if (isActive()) { Banner.show(rootFrame, ui, "Успешно! Всё сделано, живые обои запущены") }
+        } else if (started && (tab == 0)) { /* Compose studio remains the active root. */ }
         started = true
     }
 
