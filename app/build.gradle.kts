@@ -20,14 +20,16 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     kotlinOptions { jvmTarget = "17" }
-    androidComponents {
-        onVariants(selector().all()) { variant ->
-            variant.outputs.forEach { output ->
-                output.outputFileName.set("poipaper.apk")
-            }
+}
+
+androidComponents {
+    onVariants(selector().all()) { variant ->
+        variant.outputs.forEach { output ->
+            output.outputFileName.set("poipaper.apk")
         }
     }
 }
+
 dependencies {
     implementation("androidx.core:core-ktx:1.13.1")
     implementation("androidx.activity:activity-ktx:1.9.0")
