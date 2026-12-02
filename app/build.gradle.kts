@@ -20,10 +20,11 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     kotlinOptions { jvmTarget = "17" }
-    applicationVariants.all {
-        outputs.all {
-            try { javaClass.getMethod("setOutputFileName", String::class.java).invoke(this, "poipaper.apk") }
-            catch (_: Exception) { /* GitHub Actions also normalizes the artifact filename. */ }
+    androidComponents {
+        onVariants(selector().all()) { variant ->
+            variant.outputs.forEach { output ->
+                output.outputFileName.set("poipaper.apk")
+            }
         }
     }
 }
