@@ -153,7 +153,7 @@ object GlbParser {
         if (stride == 0) stride = elem
         val alignment = if (elem == 12) 4 else elem
         if (count <= 0 || viewOffset < 0 || viewLength < 0 || accessorOffset < 0 ||
-            stride < elem || stride % alignment != 0 || accessorOffset % alignment != 0)
+            stride < elem || stride % alignment != 0 || accessorOffset % alignment != 0 || (viewOffset + accessorOffset) % alignment != 0)
             throw ModelException("В .glb неверно описано расположение данных.")
         val start = viewOffset.toLong() + accessorOffset.toLong()
         val viewEnd = viewOffset.toLong() + viewLength.toLong()
@@ -181,6 +181,8 @@ object GlbParser {
     }
 
     private fun readIndices(cx: Ctx, acc: JSONObject): IntArray {
+        if (acc.optString("type") != "SCALAR" || acc.optBoolean("normalized", false))
+            throw ModelException("Индексы .glb должны быть ненормализованным SCALAR.")
         val ct = acc.getInt("componentType")
         val size = when (ct) { 5121 -> 1; 5123 -> 2; 5125 -> 4; else -> throw ModelException("Неподдерживаемый тип индексов в .glb.") }
         val count = acc.optInt("count", -1)
@@ -246,11 +248,15 @@ object GlbParser {
                 val ia = pr.optInt("indices", -1)
                 if (ia >= 0) {
                     val idx = readIndices(cx, accessors.getJSONObject(ia))
+                    if (idx.size % 3 != 0) throw ModelException("Количество индексов .glb не кратно трём.")
+                    for (value in idx) if (value !in 0 until pos.size / 3)
+                        throw ModelException("В .glb найден индекс за пределами списка вершин.")
                     var k = 0
-                    while (k + 2 < idx.size) { outT.add3(base + idx[k], base + idx[k + 1], base + idx[k + 2]); k += 3 }
+                    while (k < idx.size) { outT.add3(base + idx[k], base + idx[k + 1], base + idx[k + 2]); k += 3 }
                 } else {
+                    if (pos.size / 3 % 3 != 0) throw ModelException("Количество вершин треугольной сетки .glb не кратно трём.")
                     var k = 0
-                    while (k + 2 < pos.size / 3) { outT.add3(base + k, base + k + 1, base + k + 2); k += 3 }
+                    while (k < pos.size / 3) { outT.add3(base + k, base + k + 1, base + k + 2); k += 3 }
                 }
                 if (outT.n / 3 > MAX_TRIS_INPUT) throw ModelException("Слишком тяжёлая модель (больше 700 тысяч треугольников).")
             }
