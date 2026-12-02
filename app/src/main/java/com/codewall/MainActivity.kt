@@ -66,6 +66,7 @@ class MainActivity : Activity() {
                 prefs = p,
                 onApplyWallpaper = { applyWallpaper() },
                 onStopWallpaper = { restorePrevious() },
+                onOpenEditor = { startActivity(Intent(this, EditorActivity::class.java)) },
                 onOpenBrush = { startActivity(Intent(this, BrushActivity::class.java)) },
                 onOpenLayout = { startActivity(Intent(this, LayoutActivity::class.java)) }
             )
