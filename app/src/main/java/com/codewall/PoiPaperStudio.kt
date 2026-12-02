@@ -48,7 +48,7 @@ private val StudioAccent = Color(0xFF9B8CFF)
 private data class StudioNav(val title:String,val icon:String,val badge:String="")
 
 @Composable
-fun PoiPaperStudio(prefs:Prefs,onApplyWallpaper:()->Unit,onStopWallpaper:()->Unit,onOpenBrush:()->Unit,onOpenLayout:()->Unit) {
+fun PoiPaperStudio(prefs:Prefs,onApplyWallpaper:()->Unit,onStopWallpaper:()->Unit,onOpenEditor:()->Unit,onOpenBrush:()->Unit,onOpenLayout:()->Unit) {
     val nav=remember { listOf(StudioNav("Холст и Сцена","◈"),StudioNav("Персонажи","✧","23"),StudioNav("100+ Фигур и Пачки","◇","100+"),StudioNav("Фото и Стили","▧"),StudioNav("Шейдеры и Частицы","⌁"),StudioNav("Парные обои 2.0","∞"),StudioNav("3D-Предпросмотр","▣"),StudioNav("Виджеты и UI","⚙")) }
     var page by rememberSaveable { mutableIntStateOf(0) }
     var expanded by rememberSaveable { mutableStateOf(false) }
@@ -109,7 +109,7 @@ fun PoiPaperStudio(prefs:Prefs,onApplyWallpaper:()->Unit,onStopWallpaper:()->Uni
                         0 -> StudioScene(prefs,color,Color(previousColor),hue,sat,light,channel,{previousColor=prefs.colorInt;hue=it;preset=-1;haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)},{previousColor=prefs.colorInt;sat=it;preset=-1},{previousColor=prefs.colorInt;light=it;preset=-1},{channel=it},pro,{pro=it;prefs.sp.edit().putBoolean("studio_pro",it).apply()},{val restore=previousColor;previousColor=prefs.colorInt;val hsv=FloatArray(3);AndroidColor.colorToHSV(restore,hsv);hue=hsv[0];sat=hsv[1];light=hsv[2]},onApplyWallpaper,onOpenBrush)
                         1 -> StudioCatalog("Персонажи · 23 вселенные",listOf("One Piece","Vinland Saga","Hell's Paradise","Yosuga no Sora","Jujutsu Kaisen","Demon Slayer","Naruto","Bleach","Solo Leveling","Mob Psycho 100","Hunter × Hunter","Fullmetal Alchemist","Re:Zero","Attack on Titan","Chainsaw Man","Tokyo Ghoul","JoJo","Berserk","Evangelion","Code Geass","Death Note","Fate","Cinema & Cyberpunk"),query,{query=it})
                         2 -> StudioShapeLibrary(prefs)
-                        3 -> StudioSimple("Фото и Стили","Импорт фото, маски фигур и 7 художественных стилей будут подключены к слоям в следующих этапах.",onOpenBrush)
+                        3 -> StudioTextStudio(prefs,onOpenEditor,onOpenBrush)
                         4 -> StudioShaderLibrary(prefs)
                         5 -> StudioCouple()
                         6 -> StudioPreview(prefs)
@@ -317,7 +317,7 @@ fun PoiPaperStudio(prefs:Prefs,onApplyWallpaper:()->Unit,onStopWallpaper:()->Uni
         Text("·",color=StudioMuted,fontSize=16.sp)
     }
 }
-@Composable private fun StudioTextStudio(prefs:Prefs,onBrush:()->Unit) {
+@Composable private fun StudioTextStudio(prefs:Prefs,onEditor:()->Unit,onBrush:()->Unit) {
     var label by rememberSaveable { mutableStateOf(prefs.label) }
     var message by rememberSaveable { mutableStateOf(prefs.message) }
     var words by rememberSaveable { mutableStateOf(prefs.words) }
@@ -325,13 +325,13 @@ fun PoiPaperStudio(prefs:Prefs,onApplyWallpaper:()->Unit,onStopWallpaper:()->Uni
     var density by rememberSaveable { mutableFloatStateOf(prefs.density) }
     var applied by rememberSaveable { mutableStateOf(false) }
     StudioCard {
-        Text("Text & Typography Studio",color=StudioText,fontSize=17.sp,fontWeight=FontWeight.Bold)
+        Text("Photo, Text & Style Studio",color=StudioText,fontSize=17.sp,fontWeight=FontWeight.Bold)
         Text("Редактируй строки, которые использует движок живых обоев.",color=StudioMuted,fontSize=10.sp)
         StudioInput("Заголовок / подпись",label,{label=it;applied=false})
         StudioInput("Основное сообщение",message,{message=it;applied=false},multiline=true)
         StudioInput("Слова для анимации · через запятую",words,{words=it;applied=false},multiline=true)
         StudioInput("Текстовый / кодовый слой",codeText,{codeText=it;applied=false},multiline=true)
-        StudioValue("Плотность композиции",density/3f,{density=it*3f;applied=false},StudioAccent,"${"%.1f".format(density)}×")
+        StudioValue("Плотность композиции",density/3f,{density=it*3f;applied=false},StudioAccent,"${density}×")
         StudioCard {
             Text("ПРЕДПРОСМОТР",color=StudioMuted,fontSize=10.sp,fontWeight=FontWeight.Bold)
             Text(label.ifBlank{"POIPAPER"},color=StudioText,fontSize=20.sp,fontWeight=FontWeight.Bold)
@@ -342,6 +342,7 @@ fun PoiPaperStudio(prefs:Prefs,onApplyWallpaper:()->Unit,onStopWallpaper:()->Uni
             Button(onClick={prefs.label=label.trim();prefs.message=message.trim();prefs.words=words; prefs.codeText=codeText; prefs.density=density;applied=true},shape=RoundedCornerShape(13.dp),colors=ButtonDefaults.buttonColors(containerColor=StudioAccent.copy(.24f))) {
                 Text("Применить текст",color=StudioText,fontSize=11.sp)
             }
+            TextButton(onClick=onEditor){Text("Фото и маски",color=StudioAccent,fontSize=11.sp)}
             TextButton(onClick=onBrush){Text("Neon Brush",color=StudioAccent,fontSize=11.sp)}
         }
         if(applied) Text("Настройки сохранены",color=StudioAccent,fontSize=10.sp)
