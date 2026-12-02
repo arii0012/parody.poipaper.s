@@ -1,5 +1,6 @@
 package com.codewall
 import android.content.Context
+import android.net.Uri
 import java.io.BufferedInputStream
 import java.io.BufferedOutputStream
 import java.io.DataInputStream
@@ -45,6 +46,31 @@ object ModelStore {
         (dir(ctx).listFiles() ?: emptyArray<File>()).filter { it.name.endsWith(".pm3") }
             .sortedByDescending { it.lastModified() }
             .mapNotNull { f -> read(f, false)?.let { Pair("f:" + f.name, it.first) } }
+
+    fun import(ctx: Context, uri: Uri): Pair<String, String>? {
+        val target = try { File.createTempFile("poipaper-import-", ".pm3", dir(ctx)) } catch (_: Exception) { return null }
+        return try {
+            val input = ctx.contentResolver.openInputStream(uri) ?: run { target.delete(); return null }
+            input.use { source ->
+                FileOutputStream(target).use { output ->
+                    val buffer = ByteArray(8192)
+                    var total = 0L
+                    while (true) {
+                        val count = source.read(buffer)
+                        if (count < 0) break
+                        total += count
+                        require(total <= 24L * 1024L * 1024L) { "Model file is too large" }
+                        output.write(buffer, 0, count)
+                    }
+                }
+            }
+            val model = read(target, true) ?: throw IllegalArgumentException("Invalid PM3 model")
+            Pair("f:" + target.name, model.first)
+        } catch (_: Exception) {
+            target.delete()
+            null
+        }
+    }
 
     fun resolve(ctx: Context, id: String): Mesh? = when {
         id.startsWith("m:") -> Mesh.builtin((id.substring(2).toIntOrNull() ?: 0).coerceIn(0, Mesh.BUILTIN_NAMES.size - 1))
