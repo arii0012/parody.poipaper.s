@@ -1,6 +1,8 @@
 
 package com.codewall
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import android.graphics.Color as AndroidColor
 import android.app.WallpaperManager
 import android.os.Build
@@ -40,6 +42,7 @@ import androidx.compose.ui.unit.*
 import kotlin.math.*
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 private val StudioBg = Color(0xFF080B12)
 private val StudioPanel = Color(0xCC151B29)
@@ -602,7 +605,25 @@ fun PoiPaperStudio(prefs:Prefs,onApplyWallpaper:()->Unit,onStopWallpaper:()->Uni
     var modelShine by rememberSaveable { mutableFloatStateOf(prefs.modelShine) }
     var modelLight by rememberSaveable { mutableFloatStateOf(prefs.modelLight) }
     val context=LocalContext.current
-    val model=remember(context,prefs.modelId,prefs.modelAxis,prefs.quality) { ModelRenderer(context,prefs) }
+    var selectedModel by rememberSaveable { mutableStateOf(prefs.modelId) }
+    var models by remember(context) { mutableStateOf(ModelStore.list(context)) }
+    var importing by rememberSaveable { mutableStateOf(false) }
+    var importMessage by rememberSaveable { mutableStateOf("") }
+    val scope=rememberCoroutineScope()
+    val importLauncher=rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if(uri!=null) scope.launch {
+            importing=true
+            val imported=withContext(kotlinx.coroutines.Dispatchers.IO) { ModelStore.importModel(context,uri) }
+            if(imported!=null) {
+                models=ModelStore.list(context)
+                selectedModel=imported.first
+                prefs.modelId=selectedModel
+                importMessage="Импортировано: ${imported.second}"
+            } else importMessage="Файл не распознан как PoiPaper PM3"
+            importing=false
+        }
+    }
+    val model=remember(context,selectedModel,prefs.modelAxis,prefs.quality) { ModelRenderer(context,prefs) }
     var modelReady by remember(model) { mutableStateOf(false) }
     LaunchedEffect(model) {
         withContext(kotlinx.coroutines.Dispatchers.Default) { model.build() }
@@ -612,7 +633,24 @@ fun PoiPaperStudio(prefs:Prefs,onApplyWallpaper:()->Unit,onStopWallpaper:()->Uni
     val time by motion.animateFloat(0f,60f,infiniteRepeatable(tween(60000),RepeatMode.Restart),label="model-preview-time")
     StudioCard {
         Text("3D Model Viewer",color=StudioText,fontSize=17.sp,fontWeight=FontWeight.Bold)
-        Text("Настоящий mesh-рендер из ModelRenderer · вращение и освещение в реальном времени",color=StudioMuted,fontSize=10.sp)
+        Text("Настоящий mesh-рендер · вращение и освещение в реальном времени",color=StudioMuted,fontSize=10.sp)
+        Text("ВСТРОЕННЫЕ МОДЕЛИ",color=StudioMuted,fontSize=10.sp,fontWeight=FontWeight.Bold)
+        Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(5.dp)) {
+            Mesh.BUILTIN_NAMES.forEachIndexed { i,name -> FilterChip(selectedModel=="m:$i",{selectedModel="m:$i";prefs.modelId=selectedModel;importMessage=""},{Text(name,fontSize=10.sp)}) }
+        }
+        if(models.isNotEmpty()) {
+            Text("МОИ МОДЕЛИ",color=StudioMuted,fontSize=10.sp,fontWeight=FontWeight.Bold)
+            Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(5.dp)) {
+                models.forEach { (id,name) -> FilterChip(selectedModel==id,{selectedModel=id;prefs.modelId=id;importMessage=""},{Text(name,fontSize=10.sp)}) }
+            }
+        }
+        Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+            Button(onClick={importLauncher.launch(arrayOf("*/*"))},enabled=!importing,shape=RoundedCornerShape(12.dp),colors=ButtonDefaults.buttonColors(containerColor=StudioAccent.copy(.22f))) {
+                if(importing) CircularProgressIndicator(Modifier.size(14.dp),color=StudioAccent,strokeWidth=2.dp) else Text("Импорт .pm3",color=StudioText,fontSize=10.sp)
+            }
+            if(selectedModel.startsWith("f:")) TextButton(onClick={ModelStore.delete(context,selectedModel);models=ModelStore.list(context);selectedModel="m:0";prefs.modelId=selectedModel}) { Text("Удалить модель",color=StudioMuted,fontSize=10.sp) }
+        }
+        if(importMessage.isNotBlank()) Text(importMessage,color=StudioMuted,fontSize=10.sp)
         Box(Modifier.fillMaxWidth().height(220.dp).clip(RoundedCornerShape(18.dp)).background(Color(0xFF0D1423)),contentAlignment=Alignment.Center) {
             Canvas(Modifier.matchParentSize().pointerInput(model,modelReady){detectDragGestures{_,dragAmount->if(modelReady)model.swipe(dragAmount.x,dragAmount.y)}}) {
                 if(modelReady) drawIntoCanvas { canvas -> model.draw(canvas.nativeCanvas,size.width,size.height,time,.52f) }
