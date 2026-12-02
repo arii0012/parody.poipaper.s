@@ -43,7 +43,7 @@ jobs:
           gradle-version: "8.9"
 
       - name: Mark source revision
-        run: echo "PoiPaper source revision: $GITHUB_SHA"
+        run: 'echo "PoiPaper source revision: $GITHUB_SHA"'
 
       - name: Build Debug and Release
         run: gradle --no-daemon clean assembleDebug assembleRelease copyDebugPoiPaperApk copyReleasePoiPaperApk
