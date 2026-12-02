@@ -79,9 +79,10 @@ fun PoiPaperStudio(prefs:Prefs,onApplyWallpaper:()->Unit,onStopWallpaper:()->Uni
     val dockWidth by animateDpAsState(if(expanded) 250.dp else 66.dp,spring(dampingRatio=.72f,stiffness=380f),label="dock-width")
     LaunchedEffect(expanded,autoHide) { if(expanded && autoHide>0f) { kotlinx.coroutines.delay((autoHide*1000f).toLong()); expanded=false } }
     MaterialTheme(colorScheme=darkColorScheme(primary=StudioAccent,secondary=Color(0xFF53D8C8),background=StudioBg,surface=StudioPanel,onSurface=StudioText)) {
-    Box(Modifier.fillMaxSize().background(StudioBg)) {
+    BoxWithConstraints(Modifier.fillMaxSize().background(StudioBg)) {
+        val compact=maxWidth<600.dp
         AmbientStudioBackground()
-        Column(Modifier.fillMaxSize().padding(start=if(dock=="Слева")if(expanded)266.dp else 82.dp else 16.dp,end=if(dock=="Справа")if(expanded)266.dp else 82.dp else 16.dp,top=18.dp,bottom=if(dock=="Снизу")100.dp else 16.dp)) {
+        Column(Modifier.fillMaxSize().padding(start=if(dock=="Слева")if(expanded && !compact)266.dp else 82.dp else 16.dp,end=if(dock=="Справа")if(expanded && !compact)266.dp else 82.dp else 16.dp,top=18.dp,bottom=if(dock=="Снизу")100.dp else 16.dp)) {
             Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
                 ElectricPoiLogo(Modifier.size(190.dp,48.dp),color)
                 Spacer(Modifier.weight(1f))
@@ -111,8 +112,15 @@ fun PoiPaperStudio(prefs:Prefs,onApplyWallpaper:()->Unit,onStopWallpaper:()->Uni
                         6 -> StudioPreview()
                         else -> StudioSettings(dock,{dock=it;prefs.sp.edit().putString("studio_dock",it).apply()},blur,{blur=it;prefs.sp.edit().putFloat("studio_blur",it).apply()},alpha,{alpha=it;prefs.sp.edit().putFloat("studio_alpha",it).apply()},radius,{radius=it;prefs.sp.edit().putFloat("studio_radius",it).apply()},iconSize,{iconSize=it;prefs.sp.edit().putFloat("studio_icon",it).apply()},autoHide,{autoHide=it;prefs.sp.edit().putFloat("studio_hide",it).apply()},onOpenLayout)
                     }
+                    if(page==0 && compact) {
+                        Spacer(Modifier.height(12.dp))
+                        Column(verticalArrangement=Arrangement.spacedBy(8.dp)) {
+                            Text("ПРЕСЕТЫ",color=StudioMuted,fontSize=10.sp,fontWeight=FontWeight.Bold)
+                            listOf("Aurora","Neon Pulse","Deep Space","Liquid Glass","Mono Bloom").forEachIndexed { i,name -> StudioPreset(name,preset==i,color){previousColor=prefs.colorInt;preset=i;hue=listOf(145f,280f,215f,185f,0f)[i];sat=if(i==4)0f else .8f;light=1f} }
+                        }
+                    }
                 }
-                if(page==0) Column(Modifier.width(140.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
+                if(page==0 && !compact) Column(Modifier.width(140.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
                     Text("ПРЕСЕТЫ",color=StudioMuted,fontSize=10.sp,fontWeight=FontWeight.Bold)
                     listOf("Aurora","Neon Pulse","Deep Space","Liquid Glass","Mono Bloom").forEachIndexed { i,name -> StudioPreset(name,preset==i,color){previousColor=prefs.colorInt;preset=i;hue=listOf(145f,280f,215f,185f,0f)[i];sat=if(i==4)0f else .8f;light=1f} }
                 }
