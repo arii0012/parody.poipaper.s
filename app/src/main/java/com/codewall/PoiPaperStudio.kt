@@ -210,6 +210,149 @@ fun PoiPaperStudio(prefs:Prefs,onApplyWallpaper:()->Unit,onStopWallpaper:()->Uni
 @Composable private fun StudioCard(content:@Composable ColumnScope.()->Unit) {
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(StudioPanel).border(1.dp,StudioLine,RoundedCornerShape(22.dp)).padding(15.dp),verticalArrangement=Arrangement.spacedBy(7.dp),content=content)
 }
+
+@Composable private fun StudioProfile(prefs:Prefs) {
+    val context=LocalContext.current
+    val haptic=LocalHapticFeedback.current
+    var used by rememberSaveable { mutableStateOf(prefs.sp.getBoolean("isAltushkaButtonUsed",false)) }
+    var launching by rememberSaveable { mutableStateOf(false) }
+    val pulse=rememberInfiniteTransition(label="profile-action-pulse")
+    val glow by pulse.animateFloat(.25f,.72f,infiniteRepeatable(tween(1100),RepeatMode.Reverse),label="profile-action-glow")
+    StudioCard {
+        Text("Профиль PoiPaper",color=StudioText,fontSize=18.sp,fontWeight=FontWeight.Bold)
+        Text("Параметры профиля и одноразовое внешнее действие",color=StudioMuted,fontSize=11.sp)
+        Row(verticalAlignment=Alignment.CenterVertically) {
+            Box(Modifier.size(54.dp).clip(CircleShape).background(Brush.linearGradient(listOf(StudioAccent,Color(0xFF35D5C2)))),contentAlignment=Alignment.Center) {
+                Text("P",color=Color.White,fontSize=25.sp,fontWeight=FontWeight.Black)
+            }
+            Spacer(Modifier.width(12.dp))
+            Column {
+                Text("PoiPaper User",color=StudioText,fontSize=14.sp,fontWeight=FontWeight.Bold)
+                Text("Ultimate Studio · локальный профиль",color=StudioMuted,fontSize=10.sp)
+            }
+        }
+        HorizontalDivider(color=StudioLine)
+        Text("Одноразовое действие",color=StudioText,fontSize=14.sp,fontWeight=FontWeight.Bold)
+        Text("Открывает Telegram во внешнем приложении или браузере. Кнопка доступна только до первого нажатия на этом устройстве.",color=StudioMuted,fontSize=11.sp,lineHeight=16.sp)
+        AnimatedVisibility(visible=!used) {
+            Button(
+                onClick={
+                    if(!used && !launching) {
+                        launching=true
+                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                        val saved=prefs.sp.edit().putBoolean("isAltushkaButtonUsed",true).commit()
+                        used=saved || prefs.sp.getBoolean("isAltushkaButtonUsed",false)
+                        val telegram=Intent(Intent.ACTION_VIEW,Uri.parse("https://t.me/"))
+                        try {
+                            context.startActivity(telegram)
+                        } catch (_:Exception) {
+                            try { context.startActivity(Intent(Intent.ACTION_VIEW,Uri.parse("https://telegram.org/"))) } catch (_:Exception) { }
+                        }
+                        launching=false
+                    }
+                },
+                enabled=!launching && !used,
+                modifier=Modifier.fillMaxWidth().border(1.dp,StudioAccent.copy(alpha=glow),RoundedCornerShape(16.dp)),
+                shape=RoundedCornerShape(16.dp),
+                colors=ButtonDefaults.buttonColors(containerColor=StudioAccent.copy(alpha=.2f))
+            ) {
+                Text(if(launching)"Открываем…" else "Найти альтушку  ✦",color=StudioText,fontSize=13.sp,fontWeight=FontWeight.Bold)
+            }
+        }
+        if(used) {
+            Row(verticalAlignment=Alignment.CenterVertically) {
+                Text("Попытка использована",color=StudioMuted,fontSize=12.sp)
+                Spacer(Modifier.weight(1f))
+                Text("ОДИН РАЗ",color=StudioAccent,fontSize=9.sp,fontWeight=FontWeight.Bold)
+            }
+        }
+        Text("Флаг хранится локально в SharedPreferences и не синхронизируется с аккаунтом.",color=StudioMuted,fontSize=10.sp)
+    }
+}
+
+@Composable private fun StudioPhonePreview() {
+    var tiltX by rememberSaveable { mutableFloatStateOf(0f) }
+    var tiltY by rememberSaveable { mutableFloatStateOf(0f) }
+    val motion=rememberInfiniteTransition(label="phone-wallpaper-motion")
+    val phase by motion.animateFloat(0f,1f,infiniteRepeatable(tween(9000),RepeatMode.Reverse),label="phone-wallpaper-phase")
+    val smoothX by animateFloatAsState(tiltX,spring(dampingRatio=.78f,stiffness=260f),label="phone-tilt-x")
+    val smoothY by animateFloatAsState(tiltY,spring(dampingRatio=.78f,stiffness=260f),label="phone-tilt-y")
+    val background=remember { Brush.linearGradient(listOf(Color(0xFF101A3A),Color(0xFF172D49),Color(0xFF090D1C))) }
+    val frameBrush=remember { Brush.linearGradient(listOf(Color(0xFF4A5368),Color(0xFF111827),Color(0xFF596176))) }
+    StudioCard {
+        Row(verticalAlignment=Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("Предпросмотр смартфона",color=StudioText,fontSize=17.sp,fontWeight=FontWeight.Bold)
+                Text("Аппаратный 3D-наклон · отдельный слой рамки",color=StudioMuted,fontSize=10.sp)
+            }
+            Text("LIVE",color=Color(0xFF55D8B5),fontSize=9.sp,fontWeight=FontWeight.Bold)
+        }
+        Box(Modifier.fillMaxWidth().height(400.dp),contentAlignment=Alignment.Center) {
+            Box(
+                Modifier
+                    .height(350.dp)
+                    .width(184.dp)
+                    .graphicsLayer {
+                        rotationX=smoothX
+                        rotationY=smoothY
+                        cameraDistance=24f*density
+                    }
+                    .pointerInput(Unit) {
+                        detectDragGestures(
+                            onDragEnd={tiltX=0f;tiltY=0f},
+                            onDragCancel={tiltX=0f;tiltY=0f}
+                        ) { change,drag ->
+                            change.consume()
+                            tiltY=(tiltY+drag.x*.22f).coerceIn(-16f,16f)
+                            tiltX=(tiltX-drag.y*.22f).coerceIn(-16f,16f)
+                        }
+                    }
+                    .shadow(26.dp,RoundedCornerShape(34.dp))
+                    .clip(RoundedCornerShape(34.dp))
+                    .background(frameBrush)
+                    .border(1.dp,Color.White.copy(.65f),RoundedCornerShape(34.dp))
+                    .padding(6.dp)
+            ) {
+                Box(Modifier.fillMaxSize().clip(RoundedCornerShape(29.dp)).background(Color(0xFF080D1C))) {
+                    Canvas(Modifier.fillMaxSize()) {
+                        drawRect(background)
+                        val x=size.width*(.42f+.18f*sin(phase*6.28f))
+                        val y=size.height*(.42f+.12f*cos(phase*6.28f))
+                        drawCircle(Color(0xFF8A65F2).copy(alpha=.2f),size.minDimension*.65f,Offset(x,y))
+                        drawCircle(Color(0xFF29D8C1).copy(alpha=.16f),size.minDimension*.48f,Offset(size.width*(.72f-.12f*cos(phase*6.28f)),size.height*.72f))
+                        drawCircle(Color(0xFFB4A7FF).copy(alpha=.28f),size.minDimension*.19f,Offset(size.width*.52f,size.height*.52f))
+                    }
+                    Column(Modifier.fillMaxSize().padding(horizontal=13.dp,vertical=10.dp)) {
+                        Row(verticalAlignment=Alignment.CenterVertically) {
+                            Text("9:41",color=Color.White,fontSize=9.sp,fontWeight=FontWeight.SemiBold)
+                            Spacer(Modifier.weight(1f))
+                            Text("●  ▮  ▰",color=Color.White,fontSize=8.sp)
+                        }
+                        Spacer(Modifier.height(24.dp))
+                        Text("Понедельник",color=Color.White.copy(.82f),fontSize=8.sp)
+                        Text("9:41",color=Color.White,fontSize=39.sp,fontWeight=FontWeight.Light)
+                        Spacer(Modifier.weight(1f))
+                        Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceEvenly) {
+                            listOf("●","◉","▣","✦").forEach { glyph ->
+                                Box(Modifier.size(29.dp).clip(RoundedCornerShape(9.dp)).background(Color.White.copy(.16f)),contentAlignment=Alignment.Center) {
+                                    Text(glyph,color=Color.White,fontSize=13.sp)
+                                }
+                            }
+                        }
+                        Spacer(Modifier.height(9.dp))
+                        Box(Modifier.fillMaxWidth().height(3.dp).clip(CircleShape).background(Color.White.copy(.85f)).align(Alignment.CenterHorizontally))
+                    }
+                    Box(Modifier.align(Alignment.TopCenter).padding(top=7.dp).width(56.dp).height(15.dp).clip(CircleShape).background(Color.Black))
+                }
+            }
+        }
+        Text("Потяни рамку, чтобы наклонить корпус. Содержимое отделено от graphicsLayer и не пересоздаёт тяжёлые объекты при повороте.",color=StudioMuted,fontSize=10.sp,lineHeight=15.sp)
+        OutlinedButton(onClick={tiltX=0f;tiltY=0f},shape=RoundedCornerShape(11.dp)) {
+            Text("Сбросить наклон",fontSize=10.sp)
+        }
+    }
+}
+
 @Composable private fun StudioScene(prefs:Prefs,color:Color,previousColor:Color,hue:Float,sat:Float,light:Float,channel:Int,onHue:(Float)->Unit,onSat:(Float)->Unit,onLight:(Float)->Unit,onChannel:(Int)->Unit,pro:Boolean,onPro:(Boolean)->Unit,onRestoreColor:()->Unit,onApply:()->Unit,onBrush:()->Unit) {
     var bright by rememberSaveable { mutableFloatStateOf(prefs.bright) }
     var speed by rememberSaveable { mutableFloatStateOf(prefs.speed) }
