@@ -47,7 +47,7 @@ object ModelStore {
             .sortedByDescending { it.lastModified() }
             .mapNotNull { f -> read(f, false)?.let { Pair("f:" + f.name, it.first) } }
 
-    fun import(ctx: Context, uri: Uri): Pair<String, String>? {
+    fun importModel(ctx: Context, uri: Uri): Pair<String, String>? {
         val target = try { File.createTempFile("poipaper-import-", ".pm3", dir(ctx)) } catch (_: Exception) { return null }
         return try {
             val input = ctx.contentResolver.openInputStream(uri) ?: run { target.delete(); return null }
