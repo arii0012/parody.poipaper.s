@@ -45,6 +45,11 @@ jobs:
       - name: Mark source revision
         run: 'echo "PoiPaper source revision: $GITHUB_SHA"'
 
+      - name: Verify model import source
+        run: |
+          grep -q 'fun importModel' app/src/main/java/com/codewall/ModelStore.kt
+          grep -q 'object ObjImporter' app/src/main/java/com/codewall/ObjImporter.kt
+
       - name: Build Debug and Release
         run: gradle --no-daemon clean assembleDebug assembleRelease copyDebugPoiPaperApk copyReleasePoiPaperApk
 
