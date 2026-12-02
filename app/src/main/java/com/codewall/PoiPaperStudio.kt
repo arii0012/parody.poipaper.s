@@ -317,6 +317,42 @@ fun PoiPaperStudio(prefs:Prefs,onApplyWallpaper:()->Unit,onStopWallpaper:()->Uni
         Text("·",color=StudioMuted,fontSize=16.sp)
     }
 }
+@Composable private fun StudioTextStudio(prefs:Prefs,onBrush:()->Unit) {
+    var label by rememberSaveable { mutableStateOf(prefs.label) }
+    var message by rememberSaveable { mutableStateOf(prefs.message) }
+    var words by rememberSaveable { mutableStateOf(prefs.words) }
+    var codeText by rememberSaveable { mutableStateOf(prefs.codeText) }
+    var density by rememberSaveable { mutableFloatStateOf(prefs.density) }
+    var applied by rememberSaveable { mutableStateOf(false) }
+    StudioCard {
+        Text("Text & Typography Studio",color=StudioText,fontSize=17.sp,fontWeight=FontWeight.Bold)
+        Text("Редактируй строки, которые использует движок живых обоев.",color=StudioMuted,fontSize=10.sp)
+        StudioInput("Заголовок / подпись",label,{label=it;applied=false})
+        StudioInput("Основное сообщение",message,{message=it;applied=false},multiline=true)
+        StudioInput("Слова для анимации · через запятую",words,{words=it;applied=false},multiline=true)
+        StudioInput("Текстовый / кодовый слой",codeText,{codeText=it;applied=false},multiline=true)
+        StudioValue("Плотность композиции",density/3f,{density=it*3f;applied=false},StudioAccent,"${"%.1f".format(density)}×")
+        StudioCard {
+            Text("ПРЕДПРОСМОТР",color=StudioMuted,fontSize=10.sp,fontWeight=FontWeight.Bold)
+            Text(label.ifBlank{"POIPAPER"},color=StudioText,fontSize=20.sp,fontWeight=FontWeight.Bold)
+            Text(message.ifBlank{"Твой текст появится здесь"},color=StudioMuted,fontSize=12.sp,maxLines=3)
+            if(codeText.isNotBlank()) Text(codeText,color=StudioAccent,fontSize=10.sp,maxLines=3)
+        }
+        Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+            Button(onClick={prefs.label=label.trim();prefs.message=message.trim();prefs.words=words; prefs.codeText=codeText; prefs.density=density;applied=true},shape=RoundedCornerShape(13.dp),colors=ButtonDefaults.buttonColors(containerColor=StudioAccent.copy(.24f))) {
+                Text("Применить текст",color=StudioText,fontSize=11.sp)
+            }
+            TextButton(onClick=onBrush){Text("Neon Brush",color=StudioAccent,fontSize=11.sp)}
+        }
+        if(applied) Text("Настройки сохранены",color=StudioAccent,fontSize=10.sp)
+    }
+}
+@Composable private fun StudioInput(label:String,value:String,onChange:(String)->Unit,multiline:Boolean=false) {
+    Column(verticalArrangement=Arrangement.spacedBy(5.dp)) {
+        Text(label,color=StudioMuted,fontSize=11.sp)
+        BasicTextField(value,onChange,modifier=Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color.White.copy(.06f)).border(1.dp,StudioLine,RoundedCornerShape(12.dp)).padding(11.dp),singleLine=!multiline,maxLines=if(multiline)5 else 1,textStyle=androidx.compose.ui.text.TextStyle(color=StudioText,fontSize=12.sp,lineHeight=17.sp),decorationBox={inner->if(value.isEmpty())Text("Введите текст…",color=StudioMuted,fontSize=12.sp);inner()})
+    }
+}
 @Composable private fun StudioShapeLibrary(prefs:Prefs) {
     val context=LocalContext.current
     var target by rememberSaveable { mutableIntStateOf(0) }
