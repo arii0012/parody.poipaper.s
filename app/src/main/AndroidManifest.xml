@@ -44,6 +44,7 @@
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_wallpaper" />
         </receiver>
         <receiver android:name=".PoiPaperWidgetActionReceiver" android:exported="false" />
+        <receiver android:name=".PoiPaperWidgetPinReceiver" android:exported="false" />
         <receiver android:name=".PoiPaperWidgetRefreshReceiver" android:exported="false">
             <intent-filter>
                 <action android:name="android.intent.action.TIME_TICK" />
