@@ -57,7 +57,7 @@ private data class StudioNav(val title:String,val icon:String,val badge:String="
 
 @Composable
 fun PoiPaperStudio(prefs:Prefs,onApplyWallpaper:()->Unit,onStopWallpaper:()->Unit,onOpenEditor:()->Unit,onOpenBrush:()->Unit,onOpenLayout:()->Unit) {
-    val nav=remember { listOf(StudioNav("Холст и Сцена","◈"),StudioNav("Персонажи","✧","23"),StudioNav("100+ Фигур и Пачки","◇","100+"),StudioNav("Фото и Стили","▧"),StudioNav("Шейдеры и Частицы","⌁"),StudioNav("Парные обои 2.0","∞"),StudioNav("3D-Предпросмотр","▣"),StudioNav("Настройки UI","⚙"),StudioNav("Профиль","●")) }
+    val nav=remember { listOf(StudioNav("Холст и Сцена","◈"),StudioNav("Персонажи","✧","23"),StudioNav("100+ Фигур и Пачки","◇","100+"),StudioNav("Фото и Стили","▧"),StudioNav("Шейдеры и Частицы","⌁"),StudioNav("Парные обои 2.0","∞"),StudioNav("3D-Предпросмотр","▣"),StudioNav("Настройки UI","⚙"),StudioNav("Системные виджеты","▦","5"),StudioNav("Профиль","●")) }
     var page by rememberSaveable { mutableIntStateOf(0) }
     var expanded by rememberSaveable { mutableStateOf(false) }
     var query by rememberSaveable { mutableStateOf("") }
@@ -122,7 +122,8 @@ fun PoiPaperStudio(prefs:Prefs,onApplyWallpaper:()->Unit,onStopWallpaper:()->Uni
                         5 -> StudioCouple(prefs)
                         6 -> StudioPreview(prefs)
                         7 -> StudioSettings(dock,{dock=it;prefs.sp.edit().putString("studio_dock",it).apply()},blur,{blur=it;prefs.sp.edit().putFloat("studio_blur",it).apply()},alpha,{alpha=it;prefs.sp.edit().putFloat("studio_alpha",it).apply()},radius,{radius=it;prefs.sp.edit().putFloat("studio_radius",it).apply()},iconSize,{iconSize=it;prefs.sp.edit().putFloat("studio_icon",it).apply()},autoHide,{autoHide=it;prefs.sp.edit().putFloat("studio_hide",it).apply()},onOpenLayout)
-                        8 -> StudioProfile(prefs)
+                        8 -> StudioWidgets(prefs)
+                        9 -> StudioProfile(prefs)
                     }
                     if(page==0 && compact) {
                         Spacer(Modifier.height(12.dp))
@@ -209,6 +210,76 @@ fun PoiPaperStudio(prefs:Prefs,onApplyWallpaper:()->Unit,onStopWallpaper:()->Uni
 }
 @Composable private fun StudioCard(content:@Composable ColumnScope.()->Unit) {
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(StudioPanel).border(1.dp,StudioLine,RoundedCornerShape(22.dp)).padding(15.dp),verticalArrangement=Arrangement.spacedBy(7.dp),content=content)
+}
+
+
+@Composable private fun StudioWidgets(prefs: Prefs) {
+    val context = LocalContext.current
+    val manager = remember { android.appwidget.AppWidgetManager.getInstance(context) }
+    val widgets = listOf(
+        Triple("Cyber / Glass Clock", "Часы, дата и день недели", PoiPaperClockWidget::class.java),
+        Triple("Music Glass Pill", "Мини-плеер и кнопки управления", PoiPaperMediaWidget::class.java),
+        Triple("Battery Aura", "Заряд и состояние устройства", PoiPaperBatteryWidget::class.java),
+        Triple("Custom Text", "Своя надпись или статус", PoiPaperTextWidget::class.java),
+        Triple("Wallpaper Switcher", "Смена сцены, цвета и эффекта", PoiPaperWallpaperWidget::class.java)
+    )
+    var selected by rememberSaveable { mutableIntStateOf(0) }
+    var customText by rememberSaveable { mutableStateOf("PoiPaper Studio") }
+    var backgroundAlpha by rememberSaveable { mutableFloatStateOf(80f) }
+    var radius by rememberSaveable { mutableFloatStateOf(20f) }
+    var autoSync by rememberSaveable { mutableStateOf(true) }
+    StudioCard {
+        Text("СИСТЕМНЫЕ ВИДЖЕТЫ", color=StudioAccent, fontSize=10.sp, fontWeight=FontWeight.Bold)
+        Text("Настоящие виджеты лаунчера Android", color=StudioText, fontSize=20.sp, fontWeight=FontWeight.Bold)
+        Text("Добавляй несколько экземпляров. Каждый appWidgetId хранит собственные параметры.", color=StudioMuted, fontSize=12.sp)
+    }
+    Spacer(Modifier.height(10.dp))
+    widgets.forEachIndexed { index, item ->
+        StudioCard {
+            Row(verticalAlignment=Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(item.first, color=StudioText, fontSize=15.sp, fontWeight=FontWeight.Bold)
+                    Text(item.second, color=StudioMuted, fontSize=11.sp)
+                }
+                Text(if(selected==index) "ВЫБРАН" else "WIDGET", color=StudioAccent, fontSize=9.sp)
+            }
+            Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(radius.dp)).background(Color(0xCC101827).copy(alpha=backgroundAlpha/100f)).border(1.dp,StudioAccent.copy(.45f),RoundedCornerShape(radius.dp)).padding(14.dp)) {
+                Column {
+                    Text(if(index==0) "21:48" else if(index==1) "Now Playing" else if(index==2) "86%  ·  Battery" else if(index==3) customText else "✦  PoiPaper", color=StudioText, fontSize=19.sp, fontWeight=FontWeight.Bold)
+                    Text(if(index==0) "Среда, 2 декабря" else if(index==1) "Music glass interface" else if(index==2) "System Aura" else if(index==3) "Твой текст на рабочем столе" else "Переключить сцену  ·  Цвет  ·  Эффект", color=StudioAccent, fontSize=11.sp)
+                }
+            }
+            Button(onClick={ selected=index }, colors=ButtonDefaults.buttonColors(containerColor=if(selected==index) StudioAccent.copy(.28f) else Color.White.copy(.08f))) {
+                Text("Настроить этот виджет", color=StudioText)
+            }
+            Button(onClick={
+                val supported = android.os.Build.VERSION.SDK_INT >= 26 && manager.isRequestPinAppWidgetSupported
+                if (!supported) {
+                    android.widget.Toast.makeText(context,"Добавь виджет через меню «Виджеты» лаунчера",android.widget.Toast.LENGTH_LONG).show()
+                } else {
+                    val defaults = WidgetSettingsStore.read(context, -1, item.first)
+                    WidgetSettingsStore.write(context, -1, defaults.copy(title=if(index==3) customText else item.first, backgroundAlpha=backgroundAlpha.toInt(), cornerRadiusDp=radius.toInt(), autoSync=autoSync))
+                    val accepted = manager.requestPinAppWidget(android.content.ComponentName(context,item.third), null, null)
+                    if (!accepted) android.widget.Toast.makeText(context,"Лаунчер не принял запрос. Добавь PoiPaper через меню виджетов.",android.widget.Toast.LENGTH_LONG).show()
+                }
+            }, colors=ButtonDefaults.buttonColors(containerColor=StudioAccent.copy(.22f))) {
+                Text("Добавить на рабочий стол", color=StudioText)
+            }
+        }
+        Spacer(Modifier.height(10.dp))
+    }
+    StudioCard {
+        Text("ОБЩИЙ СТИЛЬ НОВОГО ВИДЖЕТА", color=StudioText, fontWeight=FontWeight.Bold)
+        Text("Прозрачность фона · ${backgroundAlpha.toInt()}%", color=StudioMuted, fontSize=11.sp)
+        Slider(value=backgroundAlpha,onValueChange={backgroundAlpha=it},valueRange=0f..100f)
+        Text("Скругление · ${radius.toInt()} dp", color=StudioMuted, fontSize=11.sp)
+        Slider(value=radius,onValueChange={radius=it},valueRange=0f..36f)
+        OutlinedTextField(value=customText,onValueChange={customText=it.take(80)},label={Text("Текст для виджета")},singleLine=true)
+        Row(verticalAlignment=Alignment.CenterVertically) {
+            Checkbox(checked=autoSync,onCheckedChange={autoSync=it})
+            Text("Авто-синхронизация с цветом обоев", color=StudioText, fontSize=12.sp)
+        }
+    }
 }
 
 @Composable private fun StudioProfile(prefs:Prefs) {
