@@ -108,7 +108,7 @@ fun PoiPaperStudio(prefs:Prefs,onApplyWallpaper:()->Unit,onStopWallpaper:()->Uni
                     when(page) {
                         0 -> StudioScene(prefs,color,Color(previousColor),hue,sat,light,channel,{previousColor=prefs.colorInt;hue=it;preset=-1;haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)},{previousColor=prefs.colorInt;sat=it;preset=-1},{previousColor=prefs.colorInt;light=it;preset=-1},{channel=it},pro,{pro=it;prefs.sp.edit().putBoolean("studio_pro",it).apply()},{val restore=previousColor;previousColor=prefs.colorInt;val hsv=FloatArray(3);AndroidColor.colorToHSV(restore,hsv);hue=hsv[0];sat=hsv[1];light=hsv[2]},onApplyWallpaper,onOpenBrush)
                         1 -> StudioCatalog("Персонажи · 23 вселенные",listOf("One Piece","Vinland Saga","Hell's Paradise","Yosuga no Sora","Jujutsu Kaisen","Demon Slayer","Naruto","Bleach","Solo Leveling","Mob Psycho 100","Hunter × Hunter","Fullmetal Alchemist","Re:Zero","Attack on Titan","Chainsaw Man","Tokyo Ghoul","JoJo","Berserk","Evangelion","Code Geass","Death Note","Fate","Cinema & Cyberpunk"),query,{query=it})
-                        2 -> StudioCatalog("100+ фигур и пачки",listOf("Космос","Сакральная геометрия","Математические кривые","Природа и органика","Аниме и мистика","Спиральная галактика","Тессеракт","Мандала + частицы","Персонаж + аура"),query,{query=it})
+                        2 -> StudioShapeLibrary(prefs)
                         3 -> StudioSimple("Фото и Стили","Импорт фото, маски фигур и 7 художественных стилей будут подключены к слоям в следующих этапах.",onOpenBrush)
                         4 -> StudioShaderLibrary(prefs)
                         5 -> StudioCouple()
