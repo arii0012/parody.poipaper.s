@@ -266,7 +266,14 @@ class Renderer(private val ctx: Context, private val prefs: Prefs) {
     private fun layer(c: Canvas, w: Float, h: Float, t: Float, scene: Int, sc: Float, cx: Float, cy: Float, col: Int, alpha: Float) {
         val a = (alpha * 255f).toInt()
         if (a < 255) c.saveLayerAlpha(null, a)
-        if (scene in 1..8) {
+        if (scene == 9) {
+            c.save()
+            c.translate(cx - w / 2, cy - h * 0.46f)
+            c.scale(sc, sc, cx, cy)
+            CharacterArt.draw(c, w, h, t, prefs.selectedCharacter, col)
+            c.restore()
+            if (prefs.bg > 0) background(c, w, h, col, t, false)
+        } else if (scene in 1..8) {
             c.save()
             c.translate(cx - w / 2, cy - h * 0.46f)
             c.scale(sc, sc, cx, cy)
