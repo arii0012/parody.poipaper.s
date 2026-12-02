@@ -1,1 +1,0 @@
-# parody.poipaper.s
