@@ -50,8 +50,8 @@ jobs:
           grep -q 'fun importModel' app/src/main/java/com/codewall/ModelStore.kt
           grep -q 'object ObjImporter' app/src/main/java/com/codewall/ObjImporter.kt
 
-      - name: Build Debug and Release
-        run: gradle --no-daemon clean assembleDebug assembleRelease copyDebugPoiPaperApk copyReleasePoiPaperApk
+      - name: Run geometry tests and build Debug and Release
+        run: gradle --no-daemon clean testDebugUnitTest assembleDebug assembleRelease copyDebugPoiPaperApk copyReleasePoiPaperApk
 
       - name: Validate and prepare APK artifacts
         shell: bash
