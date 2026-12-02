@@ -205,7 +205,7 @@ fun PoiPaperStudio(prefs:Prefs,onApplyWallpaper:()->Unit,onStopWallpaper:()->Uni
         StudioCard {
             Text("Easy / Pro Studio",color=StudioText,fontSize=16.sp,fontWeight=FontWeight.Bold)
             StudioValue("Яркость эффекта",prefs.bright,{prefs.bright=it},color)
-            StudioValue("Скорость анимации",prefs.speed/3f,{prefs.speed=it*3f},color,"${"%.1f".format(prefs.speed)}×")
+            StudioValue("Скорость анимации",prefs.speed/3f,{prefs.speed=it*3f},color,"${prefs.speed}×")
             Row(verticalAlignment=Alignment.CenterVertically){Text(if(pro)"Глубокая настройка Pro" else "Простая настройка Easy",color=StudioText);Spacer(Modifier.weight(1f));Switch(pro,onPro)}
             AnimatedVisibility(pro){Column {
                 Text("Глубина и масштаб",color=StudioAccent,fontSize=12.sp)
