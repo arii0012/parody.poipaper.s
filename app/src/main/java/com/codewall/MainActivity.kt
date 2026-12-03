@@ -43,7 +43,6 @@ class MainActivity : ComponentActivity() {
     private var started = false
     private var awaitingInstall = false
     private lateinit var rootFrame: FrameLayout
-    private lateinit var backdrop: ThemeBackdrop
     private var pendingBytes: ByteArray? = null
 
     @Suppress("DEPRECATION")
@@ -57,10 +56,10 @@ class MainActivity : ComponentActivity() {
 
         rootFrame = FrameLayout(this)
         rootFrame.setBackgroundColor(ui.BG)
-        backdrop = ThemeBackdrop(this)
-        backdrop.running = p.uiAnim
-        rootFrame.addView(backdrop, FrameLayout.LayoutParams(-1, -1))
         val studio = androidx.compose.ui.platform.ComposeView(this)
+        studio.setViewCompositionStrategy(
+            androidx.compose.ui.platform.ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed
+        )
         studio.setContent {
             PoiPaperStudio(
                 prefs = p,
@@ -86,18 +85,11 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         pv?.invalidate()
-        backdrop.running = p.uiAnim
-        backdrop.invalidate()
         if (awaitingInstall) {
             awaitingInstall = false
             if (isActive()) { Banner.show(rootFrame, ui, "Успешно! Всё сделано, живые обои запущены") }
         } else if (started && (tab == 0)) { /* Compose studio remains the active root. */ }
         started = true
-    }
-
-    override fun onPause() {
-        backdrop.running = false
-        super.onPause()
     }
 
     private fun showTab(i: Int) {
@@ -1033,7 +1025,7 @@ class MainActivity : ComponentActivity() {
                     ui.btn(c, "АКЦЕНТ ИЗ ТЕМЫ", false) { p.accentCustom = 0; recreate() }
                     ui.chips(c, listOf("Острые", "Мягкие", "Круглые"), p.corners) { i -> p.corners = i; recreate() }
                     ui.toggle(c, "Менять оформление вместе с темой обоев", p.skinWithTheme) { v -> p.skinWithTheme = v }
-                    ui.toggle(c, "Анимированный фон интерфейса", p.uiAnim) { v -> p.uiAnim = v; backdrop.running = v; backdrop.invalidate() }
+                    ui.toggle(c, "Анимированный фон интерфейса", p.uiAnim) { v -> p.uiAnim = v }
                 }
             }
         }
