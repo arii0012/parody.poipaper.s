@@ -792,6 +792,7 @@ fun PoiPaperStudio(prefs:Prefs,onApplyWallpaper:()->Unit,onStopWallpaper:()->Uni
 }
 @Composable private fun StudioCharacterLibrary(prefs:Prefs) {
     val context=LocalContext.current
+    LaunchedEffect(Unit) { CrashLog.add(context,"Открыт раздел «Персонажи»",null) }
     var universe by rememberSaveable { mutableStateOf("Все") }
     var selected by rememberSaveable { mutableStateOf(prefs.selectedCharacter) }
     var hairStyle by rememberSaveable { mutableIntStateOf(prefs.characterHair.coerceIn(0,3)) }
@@ -841,7 +842,7 @@ fun PoiPaperStudio(prefs:Prefs,onApplyWallpaper:()->Unit,onStopWallpaper:()->Uni
             visibleEntries.chunked(3).forEach { row ->
                 Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(7.dp)) {
                     row.forEach { entry ->
-                        StudioCharacterTile(entry,selected==entry.id,Modifier.weight(1f)){selected=entry.id}
+                        StudioCharacterTile(entry,selected==entry.id,Modifier.weight(1f)){selected=entry.id;CrashLog.add(context,"Выбран персонаж: ${entry.id}",null)}
                     }
                     repeat(3-row.size){Spacer(Modifier.weight(1f))}
                 }
