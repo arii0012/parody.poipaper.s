@@ -7,6 +7,10 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.graphics.Color
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.RectF
 import android.os.BatteryManager
 import android.widget.RemoteViews
 import java.text.SimpleDateFormat
@@ -36,9 +40,7 @@ private object PoiWidgetRenderer {
             views.setTextViewText(R.id.widget_subtitle, subtitleFor(context, kind, settings.subtitle, settings.showDate))
             views.setTextColor(R.id.widget_title, settings.foreground)
             views.setTextColor(R.id.widget_subtitle, settings.accent)
-            val alpha = (settings.backgroundAlpha * 255 / 100).coerceIn(0, 255)
-            val bg = Color.argb(alpha, Color.red(settings.background), Color.green(settings.background), Color.blue(settings.background))
-            views.setInt(R.id.widget_root, "setBackgroundColor", bg)
+            views.setImageViewBitmap(R.id.widget_background, createBackground(context, manager, id, settings))
             views.setOnClickPendingIntent(R.id.widget_root, activityIntent(context, id))
             when (kind) {
                 "media" -> {
@@ -65,6 +67,38 @@ private object PoiWidgetRenderer {
             }
             manager.updateAppWidget(id, views)
         }
+    }
+
+    private fun createBackground(context: Context, manager: AppWidgetManager, id: Int, settings: PoiWidgetSettings): Bitmap {
+        val options = manager.getAppWidgetOptions(id)
+        val density = context.resources.displayMetrics.density
+        val widthDp = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 180).coerceIn(110, 600)
+        val heightDp = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 70).coerceIn(50, 400)
+        val width = (widthDp * density).toInt().coerceAtLeast(1)
+        val height = (heightDp * density).toInt().coerceAtLeast(1)
+        val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap)
+        val inset = (1.5f * density).coerceAtLeast(1f)
+        val radius = settings.cornerRadiusDp * density
+        val rect = RectF(inset, inset, width - inset, height - inset)
+        val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.FILL
+            color = Color.argb(
+                settings.backgroundAlpha * 255 / 100,
+                Color.red(settings.background),
+                Color.green(settings.background),
+                Color.blue(settings.background)
+            )
+        }
+        canvas.drawRoundRect(rect, radius, radius, fill)
+        val border = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE
+            strokeWidth = (1.25f * density).coerceAtLeast(1f)
+            color = settings.accent
+            alpha = 190
+        }
+        canvas.drawRoundRect(rect, radius, radius, border)
+        return bitmap
     }
 
     private fun titleFor(context: Context, kind: String, custom: String): String = when (kind) {
