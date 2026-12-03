@@ -55,7 +55,7 @@ private val StudioAccent = Color(0xFF9B8CFF)
 private data class StudioNav(val title:String,val icon:String,val badge:String="")
 
 @Composable
-fun PoiCopyStudio(prefs:Prefs,onApplyWallpaper:()->Unit,onStopWallpaper:()->Unit,onOpenEditor:()->Unit,onOpenBrush:()->Unit,onOpenLayout:()->Unit) {
+fun PoiPaperStudio(prefs:Prefs,onApplyWallpaper:()->Unit,onStopWallpaper:()->Unit,onOpenEditor:()->Unit,onOpenBrush:()->Unit,onOpenLayout:()->Unit) {
     val nav=remember { listOf(StudioNav("Главная","⌂"),StudioNav("Персонажи","✧"),StudioNav("Фигуры","◇"),StudioNav("Фото и стиль","▧"),StudioNav("Ещё","•••")) }
     var page by rememberSaveable { mutableIntStateOf(0) }
     var expanded by rememberSaveable { mutableStateOf(false) }
