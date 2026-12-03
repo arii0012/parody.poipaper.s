@@ -799,7 +799,8 @@ fun PoiPaperStudio(prefs:Prefs,onApplyWallpaper:()->Unit,onStopWallpaper:()->Uni
             val focusAlpha by animateFloatAsState(if(focused)1f else 0f,spring(dampingRatio=.7f,stiffness=420f),label="search-focus")
             BasicTextField(query,onQuery,interactionSource=interaction,modifier=Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color.White.copy(.07f+focusAlpha*.04f)).border(1.dp,StudioAccent.copy(focusAlpha),RoundedCornerShape(12.dp)).padding(13.dp),singleLine=true,textStyle=androidx.compose.ui.text.TextStyle(color=StudioText,fontSize=13.sp),decorationBox={inner->if(query.isEmpty())Text("⌕  Быстрый поиск…",color=StudioMuted);inner()})
         }
-        entries.filter{it.contains(query,true)}.forEachIndexed{i,s->StudioCatalogEntry(s,i)}
+        val filteredEntries = remember(entries, query) { entries.filter { it.contains(query, true) } }
+        filteredEntries.forEachIndexed { i, s -> StudioCatalogEntry(s, i) }
     }
 }
 @Composable private fun StudioCatalogEntry(name:String,index:Int) {
@@ -875,8 +876,15 @@ fun PoiPaperStudio(prefs:Prefs,onApplyWallpaper:()->Unit,onStopWallpaper:()->Uni
     var aura by rememberSaveable { mutableFloatStateOf(prefs.characterAura.takeIf { it.isFinite() }?.coerceIn(0f,2f) ?: 1f) }
     var hueShift by rememberSaveable { mutableFloatStateOf(prefs.characterHue.takeIf { it.isFinite() }?.coerceIn(0f,360f) ?: 0f) }
     var query by rememberSaveable { mutableStateOf("") }
-    val entries=CharacterCatalog.all.filter { (universe=="Все" || it.universe==universe) && (query.isBlank() || it.name.contains(query,true) || it.universe.contains(query,true)) }
-    val selectedEntry=CharacterCatalog.find(selected) ?: CharacterCatalog.all.first()
+    // Cache the filtered catalogue: slider, selection and animation state changes must not
+    // repeatedly scan the full catalogue during Compose recomposition.
+    val entries = remember(universe, query) {
+        CharacterCatalog.all.filter { (universe == "Все" || it.universe == universe) &&
+            (query.isBlank() || it.name.contains(query, true) || it.universe.contains(query, true)) }
+    }
+    val selectedEntry = remember(selected) {
+        CharacterCatalog.find(selected) ?: CharacterCatalog.all.firstOrNull() ?: PoiCharacter("fallback", "PoiCopy", "PoiCopy", 220f)
+    }
     // Static preview avoids continuous Canvas allocations on low-memory devices.
     StudioCard {
         Text("Character Universe",color=StudioText,fontSize=17.sp,fontWeight=FontWeight.Bold)
@@ -908,7 +916,7 @@ fun PoiPaperStudio(prefs:Prefs,onApplyWallpaper:()->Unit,onStopWallpaper:()->Uni
         Text("КАТАЛОГ · ${entries.size}",color=StudioMuted,fontSize=10.sp,fontWeight=FontWeight.Bold)
         var visibleCount by rememberSaveable { mutableIntStateOf(6) }
         LaunchedEffect(universe,query) { visibleCount=6 }
-        val visibleEntries=entries.take(visibleCount)
+        val visibleEntries = remember(entries, visibleCount) { entries.take(visibleCount) }
         Column(Modifier.fillMaxWidth(),verticalArrangement=Arrangement.spacedBy(7.dp)) {
             visibleEntries.chunked(3).forEach { row ->
                 Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(7.dp)) {
