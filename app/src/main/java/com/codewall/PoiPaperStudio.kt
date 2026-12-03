@@ -21,8 +21,6 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.*
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.material3.*
@@ -533,6 +531,7 @@ fun PoiPaperStudio(prefs:Prefs,onApplyWallpaper:()->Unit,onStopWallpaper:()->Uni
 }
 @Composable private fun StudioMore(onNavigate:(Int)->Unit) {
     val items=listOf(
+        Triple("Шейдеры и частицы","ASCII, эффекты и динамические слои",4),
         Triple("Парные обои 2.0","Разные сцены для блокировки и рабочего стола",5),
         Triple("3D Studio","Модели, материалы и вращение",6),
         Triple("Настройки интерфейса","Положение меню, стекло и размеры",7),
@@ -723,8 +722,8 @@ fun PoiPaperStudio(prefs:Prefs,onApplyWallpaper:()->Unit,onStopWallpaper:()->Uni
         }
         Text("КАТАЛОГ · ${entries.size}",color=StudioMuted,fontSize=10.sp,fontWeight=FontWeight.Bold)
         val rows=entries.chunked(3)
-        var visibleRows by rememberSaveable { mutableIntStateOf(24) }
-        LaunchedEffect(universe,query) { visibleRows=24 }
+        var visibleRows by rememberSaveable { mutableIntStateOf(9) }
+        LaunchedEffect(universe,query) { visibleRows=9 }
         Column(Modifier.fillMaxWidth(),verticalArrangement=Arrangement.spacedBy(7.dp)) {
             rows.take(visibleRows).forEach { row ->
                 Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(7.dp)) {
@@ -735,7 +734,7 @@ fun PoiPaperStudio(prefs:Prefs,onApplyWallpaper:()->Unit,onStopWallpaper:()->Uni
                 }
             }
             if(rows.size>visibleRows) {
-                OutlinedButton(onClick={visibleRows=(visibleRows+24).coerceAtMost(rows.size)},modifier=Modifier.fillMaxWidth()) {
+                OutlinedButton(onClick={visibleRows=(visibleRows+9).coerceAtMost(rows.size)},modifier=Modifier.fillMaxWidth()) {
                     Text("Показать ещё персонажей",color=StudioText,fontSize=11.sp)
                 }
             }
