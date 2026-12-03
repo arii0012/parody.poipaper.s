@@ -58,7 +58,7 @@ private data class StudioNav(val title:String,val icon:String,val badge:String="
 
 @Composable
 fun PoiPaperStudio(prefs:Prefs,onApplyWallpaper:()->Unit,onStopWallpaper:()->Unit,onOpenEditor:()->Unit,onOpenBrush:()->Unit,onOpenLayout:()->Unit) {
-    val nav=remember { listOf(StudioNav("Холст и Сцена","◈"),StudioNav("Персонажи","✧","23"),StudioNav("100+ Фигур и Пачки","◇","100+"),StudioNav("Фото и Стили","▧"),StudioNav("Шейдеры и Частицы","⌁"),StudioNav("Парные обои 2.0","∞"),StudioNav("3D-Предпросмотр","▣"),StudioNav("Настройки UI","⚙"),StudioNav("Системные виджеты","▦","5"),StudioNav("Профиль","●")) }
+    val nav=remember { listOf(StudioNav("Холст и Сцена","◈"),StudioNav("Персонажи","✧","23"),StudioNav("100+ Фигур и Пачки","◇","100+"),StudioNav("Фото и Стили","▧"),StudioNav("Шейдеры и Частицы","⌁"),StudioNav("Парные обои 2.0","∞"),StudioNav("3D-Предпросмотр","▣"),StudioNav("Настройки UI","⚙"),StudioNav("Системные виджеты","▦","5"),StudioNav("Профиль","●"),StudioNav("ASCII & Topology","⌁","10")) }
     var page by rememberSaveable { mutableIntStateOf(0) }
     var expanded by rememberSaveable { mutableStateOf(false) }
     var query by rememberSaveable { mutableStateOf("") }
@@ -125,6 +125,7 @@ fun PoiPaperStudio(prefs:Prefs,onApplyWallpaper:()->Unit,onStopWallpaper:()->Uni
                         7 -> StudioSettings(dock,{dock=it;prefs.sp.edit().putString("studio_dock",it).apply()},blur,{blur=it;prefs.sp.edit().putFloat("studio_blur",it).apply()},alpha,{alpha=it;prefs.sp.edit().putFloat("studio_alpha",it).apply()},radius,{radius=it;prefs.sp.edit().putFloat("studio_radius",it).apply()},iconSize,{iconSize=it;prefs.sp.edit().putFloat("studio_icon",it).apply()},autoHide,{autoHide=it;prefs.sp.edit().putFloat("studio_hide",it).apply()},onOpenLayout)
                         8 -> StudioWidgets(prefs)
                         9 -> StudioProfile(prefs)
+                        10 -> StudioTopology(prefs)
                     }
                     if(page==0 && compact) {
                         Spacer(Modifier.height(12.dp))
@@ -529,6 +530,45 @@ fun PoiPaperStudio(prefs:Prefs,onApplyWallpaper:()->Unit,onStopWallpaper:()->Uni
         }
     }
 }
+@Composable private fun StudioTopology(prefs: Prefs) {
+    val scenes = listOf(
+        "ASCII Bloom Rose" to 10, "ASCII Lakeside Seasons" to 11,
+        "Fiber Optic Arcs" to 12, "Starburst" to 13, "Neon Skill Tree" to 14,
+        "ASCII Torus" to 15, "ASCII Flow Waves" to 16, "Cyber Rain Pillars" to 17,
+        "Wireframe Terrain" to 18, "Neural Nest / Radar" to 19
+    )
+    val engine = remember { GenerativeAsciiAndTopologyEngine() }
+    val motion = rememberInfiniteTransition(label = "topology-preview")
+    val time by motion.animateFloat(0f, 120f, infiniteRepeatable(tween(120000), RepeatMode.Restart), label = "topology-time")
+    StudioCard {
+        Text("GENERATIVE ASCII & TOPOLOGY", color = StudioAccent, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+        Text("10 процедурных сцен", color = StudioText, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+        Text("Розы и сезонные пейзажи из символов, оптоволоконные дуги, геометрические вспышки и живые wireframe-сетки. Все сцены рисуются локально без загрузок и сетевых запросов.", color = StudioMuted, fontSize = 11.sp, lineHeight = 16.sp)
+        Box(Modifier.fillMaxWidth().height(230.dp).clip(RoundedCornerShape(18.dp)).background(Color(0xFF050914))) {
+            Canvas(Modifier.fillMaxSize()) {
+                drawIntoCanvas { canvas ->
+                    val active = prefs.scene.takeIf { it in 10..19 } ?: 10
+                    engine.draw(active, canvas.nativeCanvas, size.width, size.height, time, prefs.colorInt, prefs.density)
+                }
+            }
+        }
+        Text("ВЫБЕРИ СЦЕНУ", color = StudioMuted, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+        scenes.chunked(2).forEach { group ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                group.forEach { entry ->
+                    FilterChip(
+                        selected = prefs.scene == entry.second,
+                        onClick = { prefs.scene = entry.second; prefs.stamp = System.currentTimeMillis() },
+                        label = { Text(entry.first, fontSize = 9.sp) },
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+            }
+        }
+        Text("Выбранная сцена применяется к рабочему столу. Для отдельной сцены блокировки открой «Парные обои 2.0» и выбери её независимо.", color = StudioMuted, fontSize = 10.sp, lineHeight = 15.sp)
+    }
+}
+
 @Composable private fun StudioColorSphere(color:Color,onSat:(Float)->Unit,onLight:(Float)->Unit,modifier:Modifier) {
     var point by remember{mutableStateOf(Offset(.7f,.28f))}
     val h=LocalHapticFeedback.current
@@ -905,7 +945,10 @@ fun PoiPaperStudio(prefs:Prefs,onApplyWallpaper:()->Unit,onStopWallpaper:()->Uni
     val scenes=listOf(
         "Код-фигура" to 0, "Чёрная дыра" to 1, "Подарок" to 2, "Сердце" to 3,
         "Планета" to 4, "Галактика" to 5, "Матрица" to 6, "3D-модель" to 7,
-        "Фото / ASCII" to 8, "Персонаж" to 9
+        "Фото / ASCII" to 8, "Персонаж" to 9, "ASCII Bloom Rose" to 10,
+        "ASCII Lakeside" to 11, "Fiber Optics" to 12, "Starburst" to 13,
+        "Neon Skill Tree" to 14, "ASCII Torus" to 15, "ASCII Flow Waves" to 16,
+        "Cyber Rain" to 17, "Wireframe Terrain" to 18, "Neural Nest" to 19
     )
     var enabled by rememberSaveable { mutableStateOf(prefs.pair) }
     var duration by rememberSaveable { mutableFloatStateOf(prefs.pairDur) }
@@ -1096,7 +1139,7 @@ fun PoiPaperStudio(prefs:Prefs,onApplyWallpaper:()->Unit,onStopWallpaper:()->Uni
             }
         }
         Text(subtitle,color=StudioMuted,fontSize=8.sp)
-        Text("Сцена "+(scene+1),color=StudioAccent,fontSize=8.sp)
+        Text("Сцена: "+Formats.SCENES.getOrElse(scene) { "Неизвестная" },color=StudioAccent,fontSize=8.sp)
     }
 }
 

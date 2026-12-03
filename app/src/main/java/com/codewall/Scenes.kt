@@ -16,7 +16,8 @@ import kotlin.math.sqrt
 
 /** Частичные сцены: 1 — чёрная дыра, 2 — подарок → фигура, 3 — сердце из слов. Всё рисуется пачками (drawPoints). */
 class Scenes(private val ctx: Context, private val prefs: Prefs) {
-    private val built = BooleanArray(9)
+    private val built = BooleanArray(20)
+    private val generative = GenerativeAsciiAndTopologyEngine()
     private val rnd = Random(11)
     private val pp = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND }
     private val gp = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -85,14 +86,22 @@ class Scenes(private val ctx: Context, private val prefs: Prefs) {
     }
 
     fun draw(type: Int, c: Canvas, w: Float, h: Float, t: Float, cyFrac: Float) {
+        if (type !in built.indices) return
         if (!built[type]) {
-            when (type) { 1 -> buildHole(); 2 -> buildGift(); 3 -> buildHeart(); 4 -> buildPlanet(); 5 -> buildGalaxy(); 6 -> buildMatrix(); 7 -> model.build(); else -> buildPhoto() }
+            when (type) {
+                1 -> buildHole(); 2 -> buildGift(); 3 -> buildHeart(); 4 -> buildPlanet()
+                5 -> buildGalaxy(); 6 -> buildMatrix(); 7 -> model.build()
+                8 -> buildPhoto()
+                else -> Unit
+            }
             built[type] = true
         }
         c.drawColor(Color.BLACK)
         when (type) {
             1 -> drawHole(c, w, h, t, cyFrac); 2 -> drawGift(c, w, h, t, cyFrac); 3 -> drawHeart(c, w, h, t, cyFrac)
-            4 -> drawPlanet(c, w, h, t, cyFrac); 5 -> drawGalaxy(c, w, h, t, cyFrac); 6 -> drawMatrix(c, w, h, t, cyFrac); 7 -> model.draw(c, w, h, t, cyFrac); else -> drawPhoto(c, w, h, t)
+            4 -> drawPlanet(c, w, h, t, cyFrac); 5 -> drawGalaxy(c, w, h, t, cyFrac); 6 -> drawMatrix(c, w, h, t, cyFrac); 7 -> model.draw(c, w, h, t, cyFrac)
+            8 -> drawPhoto(c, w, h, t)
+            in 10..19 -> generative.draw(type, c, w, h, t, prefs.colorInt, density())
         }
     }
 
