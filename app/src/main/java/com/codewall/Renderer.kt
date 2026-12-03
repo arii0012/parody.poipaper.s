@@ -120,6 +120,7 @@ class Renderer(private val ctx: Context, private val prefs: Prefs) {
         rendererReleased = true
         onReady = null
         asciiVideo.release()
+        scenes.release()
         ascii.release()
         asciiPhotoBitmap?.recycle()
         asciiPhotoBitmap = null
