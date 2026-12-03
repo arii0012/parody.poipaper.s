@@ -98,16 +98,7 @@ class AsciiVideoSource(
             if (released || !active || durationMs <= 0L) return
             val now = SystemClock.uptimeMillis()
             val elapsed = elapsedBeforePause + (now - activeSince).coerceAtLeast(0L)
-            val segmentStart = (durationMs * start.coerceIn(0f, 0.95f)).toLong()
-            val segmentEnd = (durationMs * end.coerceIn(0.05f, 1f)).toLong().coerceAtLeast(segmentStart + 1L).coerceAtMost(durationMs)
-            val segmentDuration = (segmentEnd - segmentStart).coerceAtLeast(1L)
-            val travel = (elapsed * (0.25f + speed.coerceIn(0f, 1f) * 1.75f)).toLong()
-            val phase = if (pingPong) {
-                val cycle = segmentDuration * 2L
-                val p = travel % cycle
-                if (p <= segmentDuration) p else cycle - p
-            } else travel % segmentDuration
-            val position = segmentStart + phase
+            val position = AsciiVideoTimeline.positionMs(elapsed, durationMs, speed, start, end, pingPong)
             if (!loading && (lastRequestedMs < 0L || abs(position - lastRequestedMs) >= 90L)) {
                 lastRequestedMs = position
                 loading = true
