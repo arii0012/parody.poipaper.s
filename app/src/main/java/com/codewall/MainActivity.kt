@@ -61,7 +61,7 @@ class MainActivity : ComponentActivity() {
         rootFrame.addView(backdrop, FrameLayout.LayoutParams(-1, -1))
         val studio = androidx.compose.ui.platform.ComposeView(this)
         studio.setContent {
-            PoiCopyStudio(
+            PoiPaperStudio(
                 prefs = p,
                 onApplyWallpaper = { applyWallpaper() },
                 onStopWallpaper = { restorePrevious() },
