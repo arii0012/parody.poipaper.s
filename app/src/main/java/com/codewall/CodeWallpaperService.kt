@@ -177,6 +177,7 @@ class CodeWallpaperService : WallpaperService() {
             try { this@CodeWallpaperService.unregisterReceiver(rcv) } catch (e: Exception) { }
             h.removeCallbacks(tick)
             tilt.stop()
+            renderer.release()
             super.onDestroy()
         }
         override fun onSharedPreferenceChanged(sp: SharedPreferences?, key: String?) {
@@ -194,6 +195,7 @@ class CodeWallpaperService : WallpaperService() {
             visible = v
             h.removeCallbacks(tick)
             if (v) {
+                renderer.setVisible(true)
                 try { Presets.maybeSwitch(this@CodeWallpaperService, prefs) } catch (e: Exception) { }
                 val locked = try { km.isKeyguardLocked } catch (_: Throwable) { false }
                 updateKeyguardState(locked, true)
