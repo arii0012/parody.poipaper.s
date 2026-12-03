@@ -33,8 +33,9 @@ object ModelStore {
         return "f:$fn"
     }
 
-    private fun read(f: File, withMesh: Boolean): Pair<String, Mesh?>? = try {
+    private fun read(f: File, withMesh: Boolean): Pair<String, Mesh?>? {
         if (!f.isFile || f.length() !in 10L..MAX_STORED_BYTES) return null
+        return try {
         DataInputStream(BufferedInputStream(FileInputStream(f))).use { i ->
             if (i.readInt() != MAGIC) return@use null
             val name = i.readUTF().take(24)
@@ -51,7 +52,8 @@ object ModelStore {
             for (x in t) if (x < 0 || x >= vc) return@use null
             Pair(name, Mesh(v, t))
         }
-    } catch (e: Exception) { null }
+        } catch (e: Exception) { null }
+    }
 
     fun list(ctx: Context): List<Pair<String, String>> =
         (dir(ctx).listFiles() ?: emptyArray<File>()).filter { it.name.endsWith(".pm3") }
