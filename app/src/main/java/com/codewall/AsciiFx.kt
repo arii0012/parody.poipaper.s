@@ -28,7 +28,7 @@ class AsciiFx(private val ctx: Context, private val prefs: Prefs) {
         )
         val RAMP_NAMES = listOf("Классика", "Подробно", "Двоичный", "Блоки", "Код")
         val MODES = listOf("С картинки", "Терминал", "Акцент", "Радуга")
-        val SHADER_NAMES = listOf("Оригинал", "Liquid Ether", "Pixel Blast", "Prismatic Burst", "Gradient Blinds", "Prism", "Plasma", "Faulty Terminal", "Light Rays", "Galaxy", "Dark Veil", "Cubes")
+        val SHADER_NAMES = listOf("Оригинал", "Liquid Ether", "Pixel Blast", "Prismatic Burst", "Gradient Blinds", "Prism", "Plasma", "Faulty Terminal", "Light Rays", "Galaxy", "Dark Veil", "Cubes", "Dither Shader")
 
         private const val AGSL = """
 uniform shader src;
@@ -98,10 +98,15 @@ half4 main(float2 fc) {
     } else if (iEffect < 10.5 && iEffect > 9.5) {
         float veil = 0.5 + 0.5*sin(uv.x*5.0 + sin(uv.y*6.0-iTime)*2.0);
         fx = mix(float3(0.005,0.008,0.02),float3(0.18,0.26,0.52),veil*0.8);
-    } else if (iEffect > 10.5) {
+    } else if (iEffect < 11.5 && iEffect > 10.5) {
         float2 grid = abs(fract(uv*float2(12.0,7.0))-0.5);
         float edge = step(0.46,max(grid.x,grid.y));
         fx = mix(float3(0.01,0.02,0.05),float3(0.2,0.9,0.85),edge);
+    } else if (iEffect > 11.5) {
+        float2 d = floor(uv * float2(90.0,55.0));
+        float pattern = mod(d.x + d.y, 2.0) * 0.18 + 0.41;
+        float threshold = step(pattern, dot(s,float3(0.299,0.587,0.114)));
+        fx = mix(float3(0.008,0.012,0.025), float3(0.75,0.9,1.0), threshold);
     }
     s = mix(s, fx, step(0.5, iEffect) * 0.72);
     float lum = dot(s, float3(0.299, 0.587, 0.114));
