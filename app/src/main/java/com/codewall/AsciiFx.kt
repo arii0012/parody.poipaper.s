@@ -28,6 +28,7 @@ class AsciiFx(private val ctx: Context, private val prefs: Prefs) {
         )
         val RAMP_NAMES = listOf("Классика", "Подробно", "Двоичный", "Блоки", "Код")
         val MODES = listOf("С картинки", "Терминал", "Акцент", "Радуга")
+        val SHADER_NAMES = listOf("Оригинал", "Liquid Ether", "Pixel Blast", "Prismatic Burst", "Gradient Blinds", "Prism", "Plasma", "Faulty Terminal", "Light Rays", "Galaxy", "Dark Veil", "Cubes")
 
         private const val AGSL = """
 uniform shader src;
@@ -39,6 +40,7 @@ uniform float2 atlasSize;
 uniform float nGlyph;
 uniform float iTime;
 uniform float iMode;
+uniform float iEffect;
 uniform float3 iTint;
 uniform float iScan;
 uniform float iBg;
@@ -48,6 +50,60 @@ half4 main(float2 fc) {
     float2 center = (g + 0.5) * cell;
     float2 uv = center / iRes;
     float3 s = src.eval(uv * srcSize).rgb;
+    float2 q = uv - 0.5;
+    float radius = length(q);
+    float angle = atan(q.y, q.x);
+    float waveFx = sin(uv.x * 10.0 + sin(uv.y * 8.0 + iTime) * 2.0 - iTime * 1.8);
+    float3 fx = s;
+    if (iEffect > 0.5 && iEffect < 1.5) {
+        float liquid = 0.5 + 0.5 * sin(waveFx * 3.0 + radius * 18.0);
+        fx = mix(float3(0.02,0.12,0.20), float3(0.12,0.95,0.78), liquid);
+        fx = mix(fx, float3(0.50,0.18,0.95), 0.35 * (0.5 + 0.5 * sin(angle * 3.0 - iTime)));
+    } else if (iEffect < 2.5 && iEffect > 1.5) {
+        float2 cellId = floor(uv * float2(48.0, 30.0));
+        float hash = fract(sin(dot(cellId, float2(127.1,311.7))) * 43758.5453);
+        float pulse = step(0.72, hash) * (0.35 + 0.65 * (0.5 + 0.5 * sin(iTime * 2.0 + hash * 20.0)));
+        fx = mix(float3(0.015,0.025,0.08), float3(0.2,0.75,1.0), pulse);
+    } else if (iEffect < 3.5 && iEffect > 2.5) {
+        float rays = pow(max(0.0, 0.5 + 0.5 * sin(angle * 18.0 + iTime * 1.7)), 7.0);
+        float burst = exp(-radius * 3.2) * rays;
+        fx = mix(float3(0.06,0.02,0.16), float3(1.0,0.72,0.95), burst);
+        fx += float3(0.08,0.35,0.9) * (0.5 + 0.5 * sin(angle * 5.0 - iTime));
+    } else if (iEffect < 4.5 && iEffect > 3.5) {
+        float blinds = 0.5 + 0.5 * sin(uv.x * 42.0 + sin(uv.y * 5.0 + iTime) * 2.0);
+        fx = mix(float3(0.015,0.035,0.09), float3(0.2,0.65,1.0), blinds);
+    } else if (iEffect < 5.5 && iEffect > 4.5) {
+        float prism = fract(angle / 6.28318 + radius * 0.7 + iTime * 0.025);
+        fx = clamp(abs(fract(float3(prism,prism+0.6667,prism+0.3333))*6.0-3.0)-1.0,0.0,1.0);
+        fx *= 0.35 + 0.65 * exp(-radius * 1.5);
+    } else if (iEffect < 6.5 && iEffect > 5.5) {
+        float plasma = sin(uv.x*9.0+iTime) + sin(uv.y*11.0-iTime*1.3) + sin((uv.x+uv.y)*8.0+iTime*.7);
+        float v = 0.5 + 0.5 * sin(plasma);
+        fx = mix(float3(0.02,0.01,0.12),float3(0.85,0.12,0.72),v);
+        fx = mix(fx,float3(0.08,0.75,1.0),0.35*v);
+    } else if (iEffect < 7.5 && iEffect > 6.5) {
+        float row = floor(uv.y * 46.0);
+        float flicker = fract(sin(row * 91.7 + floor(iTime*8.0)) * 43758.5);
+        float glyphLine = step(0.58, fract(uv.x * 34.0 + flicker));
+        fx = float3(0.12,1.0,0.38) * glyphLine * (0.25 + 0.75 * flicker);
+    } else if (iEffect < 8.5 && iEffect > 7.5) {
+        float beam = exp(-abs(uv.x - (0.5 + 0.28*sin(uv.y*4.0+iTime))) * 15.0);
+        fx = float3(0.28,0.72,1.0) * beam * (0.35 + 0.65*(1.0-uv.y));
+    } else if (iEffect < 9.5 && iEffect > 8.5) {
+        float2 starCell = floor(uv * float2(80.0, 50.0));
+        float star = step(0.992, fract(sin(dot(starCell,float2(12.9898,78.233))) * 43758.5));
+        float twinkle = 0.45 + 0.55 * sin(iTime*2.0 + starCell.x + starCell.y);
+        fx = float3(0.015,0.02,0.07) + float3(0.45,0.7,1.0)*star*twinkle;
+        fx += float3(0.12,0.04,0.28) * exp(-abs(radius-0.28)*10.0);
+    } else if (iEffect < 10.5 && iEffect > 9.5) {
+        float veil = 0.5 + 0.5*sin(uv.x*5.0 + sin(uv.y*6.0-iTime)*2.0);
+        fx = mix(float3(0.005,0.008,0.02),float3(0.18,0.26,0.52),veil*0.8);
+    } else if (iEffect > 10.5) {
+        float2 grid = abs(fract(uv*float2(12.0,7.0))-0.5);
+        float edge = step(0.46,max(grid.x,grid.y));
+        fx = mix(float3(0.01,0.02,0.05),float3(0.2,0.9,0.85),edge);
+    }
+    s = mix(s, fx, step(0.5, iEffect) * 0.72);
     float lum = dot(s, float3(0.299, 0.587, 0.114));
     float wave = iScan * pow(max(0.0, sin(uv.y * 5.0 - iTime * 1.3)), 10.0) * 0.45;
     float l2 = clamp(lum * 1.1 + wave, 0.0, 0.999);
@@ -76,6 +132,8 @@ half4 main(float2 fc) {
     private var atlasBmp: Bitmap? = null
     private var atlasKey = ""
     private var atlasSh: BitmapShader? = null
+    private var sourceBitmap: Bitmap? = null
+    private var sourceSh: BitmapShader? = null
     private var ramp = RAMPS[0]
     private var rampCh: Array<String> = arrayOf(" ")
     private var shader: RuntimeShader? = null
@@ -141,6 +199,8 @@ half4 main(float2 fc) {
         atlasBmp?.recycle()
         atlasBmp = null
         atlasSh = null
+        sourceBitmap = null
+        sourceSh = null
         shader = null
         px = IntArray(0)
     }
@@ -166,8 +226,13 @@ half4 main(float2 fc) {
             ash.setFilterMode(BitmapShader.FILTER_MODE_LINEAR)
             atlasSh = ash
         }
-        val ssh = BitmapShader(b, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP)
-        ssh.setFilterMode(BitmapShader.FILTER_MODE_LINEAR)
+        var ssh = sourceSh
+        if (ssh == null || sourceBitmap !== b) {
+            ssh = BitmapShader(b, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP)
+            ssh.setFilterMode(BitmapShader.FILTER_MODE_LINEAR)
+            sourceBitmap = b
+            sourceSh = ssh
+        }
         sh.setInputShader("src", ssh)
         sh.setInputShader("atlas", ash)
         sh.setFloatUniform("iRes", w, h)
@@ -177,6 +242,7 @@ half4 main(float2 fc) {
         sh.setFloatUniform("nGlyph", ramp.length.toFloat())
         sh.setFloatUniform("iTime", t)
         sh.setFloatUniform("iMode", prefs.asciiMode.toFloat())
+        sh.setFloatUniform("iEffect", prefs.asciiShader.toFloat())
         val ac = prefs.colorInt
         sh.setFloatUniform("iTint", Color.red(ac) / 255f, Color.green(ac) / 255f, Color.blue(ac) / 255f)
         sh.setFloatUniform("iScan", prefs.asciiScan)
@@ -196,6 +262,7 @@ half4 main(float2 fc) {
         tp.textSize = chh * 0.95f
         tp.textAlign = Paint.Align.CENTER
         val mode = prefs.asciiMode
+        val effect = prefs.asciiShader.coerceIn(0, AsciiFx.SHADER_NAMES.lastIndex)
         val ac = prefs.colorInt
         for (gy in 0 until rows) {
             val sy = min(oh - 1, ((gy + 0.5f) * chh / h * oh).toInt())
@@ -206,7 +273,12 @@ half4 main(float2 fc) {
                 val lum = (r * 299 + g * 587 + bl * 114) / 255000f
                 val gi = (lum * 1.1f * ramp.length).toInt().coerceIn(0, ramp.length - 1)
                 if (gi == 0) continue
-                tp.color = when (mode) {
+                tp.color = if (effect > 0) {
+                    hsv[0] = ((effect * 31f + gx * 2.7f + gy * 1.3f + t * 18f) % 360f)
+                    hsv[1] = if (effect == 7) 1f else .78f
+                    hsv[2] = (.35f + lum * .65f).coerceIn(0f,1f)
+                    Color.HSVToColor(hsv)
+                } else when (mode) {
                     0 -> Color.rgb(min(255, r * 5 / 4), min(255, g * 5 / 4), min(255, bl * 5 / 4))
                     1 -> Color.rgb((60 * (0.35f + lum)).toInt().coerceIn(0, 255), (255 * (0.35f + lum * 0.65f)).toInt().coerceIn(0, 255), (115 * (0.35f + lum)).toInt().coerceIn(0, 255))
                     2 -> Color.rgb((Color.red(ac) * (0.35f + lum * 0.65f)).toInt(), (Color.green(ac) * (0.35f + lum * 0.65f)).toInt(), (Color.blue(ac) * (0.35f + lum * 0.65f)).toInt())
