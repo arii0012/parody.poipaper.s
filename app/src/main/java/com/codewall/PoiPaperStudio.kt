@@ -463,6 +463,94 @@ fun PoiPaperStudio(prefs:Prefs,onApplyWallpaper:()->Unit,onStopWallpaper:()->Uni
     }
 }
 
+@Composable private fun StudioDevicePreview() {
+    var desktop by rememberSaveable { mutableStateOf(true) }
+    var tiltX by rememberSaveable { mutableFloatStateOf(0f) }
+    var tiltY by rememberSaveable { mutableFloatStateOf(0f) }
+    val motion=rememberInfiniteTransition(label="device-preview-motion")
+    val phase by motion.animateFloat(0f,1f,infiniteRepeatable(tween(10000),RepeatMode.Reverse),label="device-preview-phase")
+    val smoothX by animateFloatAsState(tiltX,spring(dampingRatio=.78f,stiffness=260f),label="device-preview-x")
+    val smoothY by animateFloatAsState(tiltY,spring(dampingRatio=.78f,stiffness=260f),label="device-preview-y")
+    StudioCard {
+        Row(verticalAlignment=Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("Режим предпросмотра",color=StudioText,fontSize=17.sp,fontWeight=FontWeight.Bold)
+                Text(if(desktop)"Настольный ПК · 16:10" else "Смартфон · экран блокировки",color=StudioMuted,fontSize=10.sp)
+            }
+            Row(horizontalArrangement=Arrangement.spacedBy(4.dp)) {
+                FilterChip(desktop,{desktop=true;tiltX=0f;tiltY=0f},{Text("ПК",fontSize=10.sp)})
+                FilterChip(!desktop,{desktop=false;tiltX=0f;tiltY=0f},{Text("Телефон",fontSize=10.sp)})
+            }
+        }
+        if(desktop) {
+            Column(Modifier.fillMaxWidth(),horizontalAlignment=Alignment.CenterHorizontally) {
+                Box(
+                    Modifier.fillMaxWidth().padding(horizontal=3.dp).aspectRatio(16f/10f)
+                        .graphicsLayer { rotationX=smoothX;rotationY=smoothY;cameraDistance=34f*density }
+                        .pointerInput(Unit) {
+                            detectDragGestures(onDragEnd={tiltX=0f;tiltY=0f},onDragCancel={tiltX=0f;tiltY=0f}) { change,drag ->
+                                change.consume()
+                                tiltY=(tiltY+drag.x*.16f).coerceIn(-12f,12f)
+                                tiltX=(tiltX-drag.y*.16f).coerceIn(-12f,12f)
+                            }
+                        }
+                        .shadow(24.dp,RoundedCornerShape(18.dp))
+                        .clip(RoundedCornerShape(18.dp))
+                        .background(Brush.linearGradient(listOf(Color(0xFF687386),Color(0xFF151B27),Color(0xFF465064))))
+                        .border(1.dp,Color.White.copy(.42f),RoundedCornerShape(18.dp))
+                        .padding(7.dp)
+                ) {
+                    Box(Modifier.fillMaxSize().clip(RoundedCornerShape(12.dp)).background(Color(0xFF050A14))) {
+                        Canvas(Modifier.fillMaxSize()) {
+                            drawRect(Brush.linearGradient(listOf(Color(0xFF09152B),Color(0xFF101A3A),Color(0xFF070D19))))
+                            val x=size.width*(.48f+.18f*sin(phase*6.28f))
+                            val y=size.height*(.43f+.12f*cos(phase*6.28f))
+                            drawCircle(Brush.radialGradient(listOf(Color(0xAA8A65F2),Color(0x448A65F2),Color.Transparent),Offset(x,y),size.minDimension*.65f),size.minDimension*.65f,Offset(x,y))
+                            val x2=size.width*(.72f-.15f*cos(phase*6.28f))
+                            drawCircle(Brush.radialGradient(listOf(Color(0x8832DCC7),Color.Transparent),Offset(x2,size.height*.68f),size.minDimension*.52f),size.minDimension*.52f,Offset(x2,size.height*.68f))
+                            for(i in 0..16) {
+                                val px=(i*71f+phase*size.width*.18f)%size.width
+                                val py=(i*37f)%size.height
+                                drawCircle(Color.White.copy(alpha=.28f+(i%3)*.12f),1.2.dp.toPx(),Offset(px,py))
+                            }
+                        }
+                        Column(Modifier.fillMaxSize().padding(10.dp)) {
+                            Row(verticalAlignment=Alignment.CenterVertically) {
+                                Text("PoiPaper",color=Color.White,fontSize=10.sp,fontWeight=FontWeight.Bold)
+                                Spacer(Modifier.weight(1f))
+                                Text("◦  ◦  ◦",color=Color.White.copy(.7f),fontSize=9.sp)
+                            }
+                            Spacer(Modifier.weight(1f))
+                            Row(horizontalArrangement=Arrangement.spacedBy(6.dp)) {
+                                listOf("Wallpaper","Studio","Effects","Library").forEachIndexed { index,name ->
+                                    Column(Modifier.clip(RoundedCornerShape(7.dp)).background(Color(0x55202C45)).padding(horizontal=8.dp,vertical=5.dp)) {
+                                        Text(listOf("✦","◈","⌁","▦")[index],color=Color.White,fontSize=10.sp)
+                                        Text(name,color=Color.White.copy(.8f),fontSize=6.sp)
+                                    }
+                                }
+                            }
+                            Spacer(Modifier.height(5.dp))
+                            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(7.dp)).background(Color(0xCC0C1424)).padding(horizontal=8.dp,vertical=4.dp),verticalAlignment=Alignment.CenterVertically) {
+                                Text("●  ◉  ▣  ✦",color=Color.White,fontSize=8.sp)
+                                Spacer(Modifier.weight(1f))
+                                Text("12:48  ·  03 Dec",color=Color.White.copy(.78f),fontSize=7.sp)
+                            }
+                        }
+                    }
+                }
+                Box(Modifier.width(42.dp).height(28.dp).background(Brush.horizontalGradient(listOf(Color(0xFF1A2230),Color(0xFF7C8798),Color(0xFF1A2230)))))
+                Box(Modifier.width(130.dp).height(8.dp).clip(RoundedCornerShape(bottomStart=8.dp,bottomEnd=8.dp)).background(Brush.horizontalGradient(listOf(Color(0xFF242D3D),Color(0xFF778397),Color(0xFF242D3D)))))
+            }
+            Text("Перетаскивай монитор, чтобы посмотреть объём корпуса.",color=StudioMuted,fontSize=10.sp)
+        } else {
+            StudioPhonePreview()
+        }
+        OutlinedButton(onClick={tiltX=0f;tiltY=0f},shape=RoundedCornerShape(11.dp)) {
+            Text("Сбросить наклон",fontSize=10.sp)
+        }
+    }
+}
+
 @Composable private fun StudioScene(prefs:Prefs,color:Color,previousColor:Color,hue:Float,sat:Float,light:Float,channel:Int,onHue:(Float)->Unit,onSat:(Float)->Unit,onLight:(Float)->Unit,onChannel:(Int)->Unit,pro:Boolean,onPro:(Boolean)->Unit,onRestoreColor:()->Unit,onApply:()->Unit,onBrush:()->Unit) {
     var bright by rememberSaveable { mutableFloatStateOf(prefs.bright) }
     var speed by rememberSaveable { mutableFloatStateOf(prefs.speed) }
@@ -474,7 +562,7 @@ fun PoiPaperStudio(prefs:Prefs,onApplyWallpaper:()->Unit,onStopWallpaper:()->Uni
     var touch by rememberSaveable { mutableStateOf(prefs.touch) }
     var quality by rememberSaveable { mutableIntStateOf(prefs.quality) }
     Column(verticalArrangement=Arrangement.spacedBy(12.dp)) {
-        StudioPhonePreview()
+        StudioDevicePreview()
         StudioCard {
             Text("Живой холст",color=StudioText,fontSize=17.sp,fontWeight=FontWeight.Bold)
             Text("3D COLOR SPHERE · цвет / Bloom / тень",color=StudioMuted,fontSize=11.sp)
