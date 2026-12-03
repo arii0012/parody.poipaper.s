@@ -760,6 +760,10 @@ fun PoiPaperStudio(prefs:Prefs,onApplyWallpaper:()->Unit,onStopWallpaper:()->Uni
     var asciiVideoLabel by rememberSaveable { mutableStateOf(prefs.asciiVideo.ifBlank { "Видео не выбрано" }) }
     var asciiVideoBusy by rememberSaveable { mutableStateOf(false) }
     var asciiVideoMessage by rememberSaveable { mutableStateOf("") }
+    var asciiVideoSpeed by rememberSaveable { mutableFloatStateOf(prefs.asciiVideoSpeed) }
+    var asciiVideoStart by rememberSaveable { mutableFloatStateOf(prefs.asciiVideoStart) }
+    var asciiVideoEnd by rememberSaveable { mutableFloatStateOf(prefs.asciiVideoEnd) }
+    var asciiVideoPingPong by rememberSaveable { mutableStateOf(prefs.asciiVideoPingPong) }
     val scope = rememberCoroutineScope()
     val photoPicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null) scope.launch {
@@ -856,6 +860,18 @@ fun PoiPaperStudio(prefs:Prefs,onApplyWallpaper:()->Unit,onStopWallpaper:()->Uni
         }
         if(asciiPhotoMessage.isNotBlank()) Text(asciiPhotoMessage,color=StudioMuted,fontSize=10.sp)
         if(asciiVideoMessage.isNotBlank()) Text(asciiVideoMessage,color=StudioMuted,fontSize=10.sp)
+        if(prefs.asciiVideo.isNotBlank()) {
+            Divider(color=StudioLine)
+            Text("УПРАВЛЕНИЕ ВИДЕО",color=StudioMuted,fontSize=10.sp,fontWeight=FontWeight.Bold)
+            StudioValue("Скорость воспроизведения",asciiVideoSpeed,{asciiVideoSpeed=it;prefs.asciiVideoSpeed=it},StudioAccent,"${"%.2f".format(java.util.Locale.US,0.25f+asciiVideoSpeed*1.75f)}×")
+            StudioValue("Начало фрагмента",asciiVideoStart,{asciiVideoStart=it.coerceAtMost(asciiVideoEnd-.05f);prefs.asciiVideoStart=asciiVideoStart},StudioAccent,"${(asciiVideoStart*100).toInt()}%")
+            StudioValue("Конец фрагмента",asciiVideoEnd,{asciiVideoEnd=it.coerceAtLeast(asciiVideoStart+.05f);prefs.asciiVideoEnd=asciiVideoEnd},StudioAccent,"${(asciiVideoEnd*100).toInt()}%")
+            Row(verticalAlignment=Alignment.CenterVertically) {
+                Text("Реверсивная петля (ping-pong)",color=StudioText,fontSize=11.sp,modifier=Modifier.weight(1f))
+                Switch(asciiVideoPingPong,{asciiVideoPingPong=it;prefs.asciiVideoPingPong=it})
+            }
+            Text("Видео декодируется в фоне, воспроизведение останавливается, когда живые обои скрыты.",color=StudioMuted,fontSize=10.sp)
+        }
         Text("Режим",color=StudioMuted,fontSize=11.sp)
         Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(5.dp)) {
             AsciiFx.MODES.forEachIndexed { i,name -> FilterChip(asciiMode==i,{asciiMode=i;prefs.asciiMode=i},{Text(name,fontSize=10.sp)}) }
