@@ -3,6 +3,7 @@ package com.codewall
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.result.PickVisualMediaRequest
 import android.graphics.Color as AndroidColor
 import android.app.WallpaperManager
 import android.content.Intent
@@ -838,7 +839,7 @@ fun PoiPaperStudio(prefs:Prefs,onApplyWallpaper:()->Unit,onStopWallpaper:()->Uni
         Text("Видео: ${if (prefs.asciiVideo.isBlank()) "не выбрано" else asciiVideoLabel.takeLast(28)}",color=StudioMuted,fontSize=10.sp,maxLines=1,overflow=TextOverflow.Ellipsis)
         Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
             Button(
-                onClick={photoPicker.launch(ActivityResultContracts.PickVisualMedia.ImageOnly)},
+                onClick={photoPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))},
                 enabled=!asciiPhotoBusy && !asciiVideoBusy,
                 modifier=Modifier.weight(1f),
                 shape=RoundedCornerShape(12.dp),
@@ -848,7 +849,7 @@ fun PoiPaperStudio(prefs:Prefs,onApplyWallpaper:()->Unit,onStopWallpaper:()->Uni
                 else Text("Фото",color=StudioText,fontSize=10.sp)
             }
             Button(
-                onClick={videoPicker.launch(ActivityResultContracts.PickVisualMedia.VideoOnly)},
+                onClick={videoPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.VideoOnly))},
                 enabled=!asciiPhotoBusy && !asciiVideoBusy,
                 modifier=Modifier.weight(1f),
                 shape=RoundedCornerShape(12.dp),
