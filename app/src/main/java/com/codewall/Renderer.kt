@@ -117,6 +117,7 @@ class Renderer(private val ctx: Context, private val prefs: Prefs) {
     }
 
     fun release() {
+        rendererReleased = true
         onReady = null
         asciiVideo.release()
         ascii.release()
@@ -836,9 +837,11 @@ class Renderer(private val ctx: Context, private val prefs: Prefs) {
     @Volatile private var asciiPhotoBitmap: Bitmap? = null
     @Volatile private var asciiPhotoName = ""
     @Volatile private var asciiPhotoLoadingName = ""
+    @Volatile private var rendererReleased = false
 
     /** Загружает пользовательское фото вне потока отрисовки; кадр не блокирует wallpaper engine. */
     private fun asciiPhoto(): Bitmap? {
+        if (rendererReleased) return null
         val name = prefs.asciiImg
         if (name.isBlank()) return null
         if (asciiPhotoName != name) {
@@ -851,7 +854,8 @@ class Renderer(private val ctx: Context, private val prefs: Prefs) {
             asciiPhotoLoadingName = name
             imgExec.execute {
                 val loaded = try { ImageStore.load(ctx, name) } catch (_: Throwable) { null }
-                if (asciiPhotoName == name) asciiPhotoBitmap = loaded
+                if (!rendererReleased && asciiPhotoName == name) asciiPhotoBitmap = loaded
+                else loaded?.recycle()
                 if (asciiPhotoLoadingName == name) asciiPhotoLoadingName = ""
                 onReady?.invoke()
             }
