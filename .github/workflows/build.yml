@@ -1,4 +1,4 @@
-name: Build PoiCopy APKs
+name: Build PoiCopy APK
 
 on:
   push:
@@ -50,37 +50,24 @@ jobs:
           grep -q 'fun importModel' app/src/main/java/com/codewall/ModelStore.kt
           grep -q 'object ObjImporter' app/src/main/java/com/codewall/ObjImporter.kt
 
-      - name: Run geometry tests and build Debug and Release
-        run: gradle --no-daemon clean testDebugUnitTest assembleDebug assembleRelease copyDebugPoiCopyApk copyReleasePoiCopyApk
+      - name: Run tests and build the single installable Release APK
+        run: gradle --no-daemon clean testDebugUnitTest assembleRelease copyReleasePoiCopyApk
 
       - name: Validate and prepare APK artifacts
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p dist/debug dist/release
-          DEBUG_APK="app/build/outputs/poicopy/debug/poicopy.apk"
+          mkdir -p dist
           RELEASE_APK="app/build/outputs/poicopy/release/poicopy.apk"
-          test -n "$DEBUG_APK"
-          test -n "$RELEASE_APK"
-          test -s "$DEBUG_APK"
           test -s "$RELEASE_APK"
-          cp "$DEBUG_APK" dist/debug/poicopy.apk
-          cp "$RELEASE_APK" dist/release/poicopy.apk
-          sha256sum dist/debug/poicopy.apk dist/release/poicopy.apk
-          ls -lh dist/debug/poicopy.apk dist/release/poicopy.apk
+          cp "$RELEASE_APK" dist/poicopy.apk
+          sha256sum dist/poicopy.apk
+          ls -lh dist/poicopy.apk
 
-      - name: Upload Debug APK
+      - name: Upload single PoiCopy APK
         uses: actions/upload-artifact@v4
         with:
-          name: poicopy-debug
-          path: dist/debug/poicopy.apk
-          if-no-files-found: error
-          retention-days: 30
-
-      - name: Upload Release APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: poicopy-release
-          path: dist/release/poicopy.apk
+          name: poicopy-apk
+          path: dist/poicopy.apk
           if-no-files-found: error
           retention-days: 30
