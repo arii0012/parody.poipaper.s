@@ -152,12 +152,17 @@ fun PoiPaperStudio(prefs:Prefs,onApplyWallpaper:()->Unit,onStopWallpaper:()->Uni
 }
 
 @Composable private fun AmbientStudioBackground() {
-    val t=rememberInfiniteTransition(label="ambient")
-    val phase by t.animateFloat(0f,1f,infiniteRepeatable(tween(9000),RepeatMode.Reverse),label="phase")
+    // Static ambient lighting avoids a permanent full-screen animation loop.
     Canvas(Modifier.fillMaxSize()) {
-        val x=size.width*(.72f+.08f*sin(phase*6.28f));val y=size.height*(.2f+.05f*cos(phase*6.28f))
-        drawCircle(Brush.radialGradient(listOf(Color(0x302E73FF),Color.Transparent),Offset(x,y),size.minDimension*.7f),size.minDimension*.7f,Offset(x,y))
-        drawCircle(Brush.radialGradient(listOf(Color(0x2220D6A1),Color.Transparent),Offset(size.width*.1f,size.height*.8f),size.minDimension*.5f),size.minDimension*.5f,Offset(size.width*.1f,size.height*.8f))
+        val r = size.minDimension * .72f
+        val x = size.width * .78f
+        val y = size.height * .18f
+        drawCircle(Brush.radialGradient(listOf(Color(0x302E73FF), Color.Transparent), Offset(x,y), r), r, Offset(x,y))
+        val r2 = size.minDimension * .52f
+        val x2 = size.width * .08f
+        val y2 = size.height * .84f
+        drawCircle(Brush.radialGradient(listOf(Color(0x2220D6A1), Color.Transparent), Offset(x2,y2), r2), r2, Offset(x2,y2))
+        drawRect(Brush.verticalGradient(listOf(Color(0x140A1022), Color.Transparent, Color(0x16040A13))))
     }
 }
 @Composable private fun StudioDock(items:List<StudioNav>,selected:Int,expanded:Boolean,width:androidx.compose.ui.unit.Dp,blur:Float,alpha:Float,radius:Float,iconSize:Float,alignment:Alignment,onToggle:()->Unit,onSelect:(Int)->Unit) {
@@ -177,7 +182,7 @@ fun PoiPaperStudio(prefs:Prefs,onApplyWallpaper:()->Unit,onStopWallpaper:()->Uni
                 .clip(shape)
                 .border(1.dp,Brush.linearGradient(listOf(Color.White.copy(.34f),Color.White.copy(.04f),StudioAccent.copy(.3f))),shape)
         ) {
-            Box(Modifier.matchParentSize().blur(blur.coerceIn(0f,30f).dp).background(glass))
+            Box(Modifier.matchParentSize().background(glass))
             Column(Modifier.padding(8.dp),verticalArrangement=Arrangement.spacedBy(5.dp)) {
                 Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.Center) {
                     Box(Modifier.size(42.dp).clip(CircleShape).background(Color.White.copy(.1f)).clickable(onClick=onToggle),contentAlignment=Alignment.Center) {
@@ -203,19 +208,41 @@ fun PoiPaperStudio(prefs:Prefs,onApplyWallpaper:()->Unit,onStopWallpaper:()->Uni
     }
 }
 @Composable private fun ElectricPoiLogo(modifier:Modifier,color:Color) {
-    val t=rememberInfiniteTransition(label="electric")
-    val phase by t.animateFloat(0f,1f,infiniteRepeatable(tween(1300),RepeatMode.Restart),label="electric-phase")
-    Canvas(modifier){drawIntoCanvas{c->
-        val p=android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply{textSize=31.dp.toPx();typeface=android.graphics.Typeface.create("sans-serif-black",1);this.color=AndroidColor.WHITE;setShadowLayer(13.dp.toPx(),0f,0f,color.copy(alpha=.9f).toArgb())}
-        c.nativeCanvas.drawText("PoiCopy",2.dp.toPx(),size.height*.72f,p)
-        val bolt=android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply{this.color=color.copy(alpha=.9f).toArgb();strokeWidth=1.5.dp.toPx();style=android.graphics.Paint.Style.STROKE;setShadowLayer(6.dp.toPx(),0f,0f,this.color)}
-        val path=android.graphics.Path()
-        repeat(6){i->val x=(size.width*((i*.17f+phase*.8f)%1f)).coerceIn(2f,size.width-2f);path.moveTo(x,4.dp.toPx());path.lineTo(x+3.dp.toPx(),13.dp.toPx());path.lineTo(x-2.dp.toPx(),18.dp.toPx());path.lineTo(x+5.dp.toPx(),26.dp.toPx())}
-        c.nativeCanvas.drawPath(path,bolt)
-    }}
+    Canvas(modifier) { drawIntoCanvas { c ->
+        val p = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+            textSize = 31.dp.toPx()
+            typeface = android.graphics.Typeface.create("sans-serif-black", android.graphics.Typeface.BOLD)
+            this.color = AndroidColor.WHITE
+            setShadowLayer(12.dp.toPx(), 0f, 0f, color.copy(alpha=.82f).toArgb())
+        }
+        c.nativeCanvas.drawText("PoiCopy", 2.dp.toPx(), size.height*.72f, p)
+        val bolt = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+            this.color = color.copy(alpha=.82f).toArgb()
+            strokeWidth = 1.4.dp.toPx()
+            style = android.graphics.Paint.Style.STROKE
+            setShadowLayer(4.dp.toPx(), 0f, 0f, this.color)
+        }
+        val path = android.graphics.Path()
+        for (i in 0..3) {
+            val x = size.width * (.12f + i*.21f)
+            path.moveTo(x, 5.dp.toPx()); path.lineTo(x+3.dp.toPx(), 13.dp.toPx())
+            path.lineTo(x-2.dp.toPx(), 18.dp.toPx()); path.lineTo(x+4.dp.toPx(), 25.dp.toPx())
+        }
+        c.nativeCanvas.drawPath(path, bolt)
+    } }
 }
 @Composable private fun StudioCard(content:@Composable ColumnScope.()->Unit) {
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(StudioPanel).border(1.dp,StudioLine,RoundedCornerShape(22.dp)).padding(15.dp),verticalArrangement=Arrangement.spacedBy(7.dp),content=content)
+    val shape = RoundedCornerShape(22.dp)
+    Column(
+        Modifier.fillMaxWidth()
+            .shadow(10.dp, shape)
+            .clip(shape)
+            .background(Brush.linearGradient(listOf(Color(0xE51A2335), Color(0xD9111725), Color(0xE51B2033))))
+            .border(1.dp, Brush.linearGradient(listOf(Color.White.copy(.18f), StudioLine, StudioAccent.copy(.16f))), shape)
+            .padding(16.dp),
+        verticalArrangement=Arrangement.spacedBy(9.dp),
+        content=content
+    )
 }
 
 
