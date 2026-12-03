@@ -812,8 +812,7 @@ fun PoiPaperStudio(prefs:Prefs,onApplyWallpaper:()->Unit,onStopWallpaper:()->Uni
     }
 }
 @Composable private fun StudioCharacterLibrary(prefs:Prefs) {
-    val context=LocalContext.current
-    LaunchedEffect(Unit) { CrashLog.add(context,"Открыт раздел «Персонажи»",null) }
+    LaunchedEffect(Unit) { kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { CrashLog.add(prefs.sp.let { LocalContext.current.applicationContext }, "Открыт раздел «Персонажи»", null) } }
     var universe by rememberSaveable { mutableStateOf("Все") }
     var selected by rememberSaveable { mutableStateOf(prefs.selectedCharacter) }
     var hairStyle by rememberSaveable { mutableIntStateOf(prefs.characterHair.coerceIn(0,3)) }
