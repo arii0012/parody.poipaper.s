@@ -49,6 +49,7 @@ class MainActivity : ComponentActivity() {
     @Suppress("DEPRECATION")
     override fun onCreate(b: Bundle?) {
         super.onCreate(b)
+        CrashLog.install(applicationContext)
         p = Prefs(this); Skin.load(p); ui = Ui(this)
         if (b != null) { tab = b.getInt("tab"); sub = b.getInt("sub"); tsub = b.getInt("tsub") }
         window.statusBarColor = ui.BG; window.navigationBarColor = ui.BG
