@@ -754,6 +754,30 @@ fun PoiPaperStudio(prefs:Prefs,onApplyWallpaper:()->Unit,onStopWallpaper:()->Uni
     var asciiCols by rememberSaveable { mutableIntStateOf(prefs.asciiCols) }
     var asciiScan by rememberSaveable { mutableFloatStateOf(prefs.asciiScan) }
     var asciiBg by rememberSaveable { mutableFloatStateOf(prefs.asciiBg) }
+    var asciiPhotoLabel by rememberSaveable { mutableStateOf(prefs.asciiImg.ifBlank { "Демо-сцена" }) }
+    var asciiPhotoBusy by rememberSaveable { mutableStateOf(false) }
+    var asciiPhotoMessage by rememberSaveable { mutableStateOf("") }
+    val scope = rememberCoroutineScope()
+    val photoPicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri != null) scope.launch {
+            asciiPhotoBusy = true
+            val saved = runCatching {
+                withContext(kotlinx.coroutines.Dispatchers.IO) { ImageStore.save(context, uri) }
+            }.getOrNull()
+            if (saved != null) {
+                prefs.asciiImg = saved
+                prefs.scene = 8
+                prefs.asciiOn = true
+                prefs.stamp = System.currentTimeMillis()
+                asciiOn = true
+                asciiPhotoLabel = saved
+                asciiPhotoMessage = "Фото сохранено и назначено ASCII-сцене."
+            } else {
+                asciiPhotoMessage = "Не удалось импортировать фото. Попробуй другое изображение."
+            }
+            asciiPhotoBusy = false
+        }
+    }
     StudioCard {
         Text("AGSL / Canvas Shader Engine",color=StudioText,fontSize=17.sp,fontWeight=FontWeight.Bold)
         Text(if(Build.VERSION.SDK_INT>=33)"RuntimeShader · GPU · Android 13+" else "Canvas fallback · совместимый режим",color=StudioAccent,fontSize=11.sp)
@@ -776,6 +800,23 @@ fun PoiPaperStudio(prefs:Prefs,onApplyWallpaper:()->Unit,onStopWallpaper:()->Uni
             }
             Switch(asciiOn,{asciiOn=it;prefs.asciiOn=it})
         }
+        Text("ИСТОЧНИК ASCII-СЦЕНЫ",color=StudioMuted,fontSize=10.sp,fontWeight=FontWeight.Bold)
+        Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(9.dp)) {
+            Column(Modifier.weight(1f)) {
+                Text(if (asciiPhotoLabel == "Демо-сцена") "Абстрактная демо-сцена" else "Импортированное фото",color=StudioText,fontSize=11.sp)
+                Text(asciiPhotoLabel.takeLast(32),color=StudioMuted,fontSize=9.sp,maxLines=1,overflow=TextOverflow.Ellipsis)
+            }
+            Button(
+                onClick={photoPicker.launch(ActivityResultContracts.PickVisualMedia.ImageOnly)},
+                enabled=!asciiPhotoBusy,
+                shape=RoundedCornerShape(12.dp),
+                colors=ButtonDefaults.buttonColors(containerColor=StudioAccent.copy(.22f))
+            ) {
+                if(asciiPhotoBusy) CircularProgressIndicator(Modifier.size(13.dp),color=StudioAccent,strokeWidth=2.dp)
+                else Text("Выбрать фото",color=StudioText,fontSize=10.sp)
+            }
+        }
+        if(asciiPhotoMessage.isNotBlank()) Text(asciiPhotoMessage,color=StudioMuted,fontSize=10.sp)
         Text("Режим",color=StudioMuted,fontSize=11.sp)
         Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(5.dp)) {
             AsciiFx.MODES.forEachIndexed { i,name -> FilterChip(asciiMode==i,{asciiMode=i;prefs.asciiMode=i},{Text(name,fontSize=10.sp)}) }
