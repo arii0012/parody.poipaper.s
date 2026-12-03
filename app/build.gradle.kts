@@ -32,8 +32,8 @@ tasks.register<Copy>("copyDebugPoiCopyApk") {
 tasks.register<Copy>("copyReleasePoiCopyApk") {
     dependsOn("assembleRelease")
     from(layout.buildDirectory.dir("outputs/apk/release")) { include("*.apk") }
-    into(layout.buildDirectory.dir("outputs/poipaper/release"))
-    rename { "poipaper.apk" }
+    into(layout.buildDirectory.dir("outputs/poicopy/release"))
+    rename { "poicopy.apk" }
 }
 
 dependencies {
