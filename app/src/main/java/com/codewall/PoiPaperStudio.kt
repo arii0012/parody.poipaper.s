@@ -757,6 +757,9 @@ fun PoiPaperStudio(prefs:Prefs,onApplyWallpaper:()->Unit,onStopWallpaper:()->Uni
     var asciiPhotoLabel by rememberSaveable { mutableStateOf(prefs.asciiImg.ifBlank { "Демо-сцена" }) }
     var asciiPhotoBusy by rememberSaveable { mutableStateOf(false) }
     var asciiPhotoMessage by rememberSaveable { mutableStateOf("") }
+    var asciiVideoLabel by rememberSaveable { mutableStateOf(prefs.asciiVideo.ifBlank { "Видео не выбрано" }) }
+    var asciiVideoBusy by rememberSaveable { mutableStateOf(false) }
+    var asciiVideoMessage by rememberSaveable { mutableStateOf("") }
     val scope = rememberCoroutineScope()
     val photoPicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null) scope.launch {
@@ -766,6 +769,8 @@ fun PoiPaperStudio(prefs:Prefs,onApplyWallpaper:()->Unit,onStopWallpaper:()->Uni
             }.getOrNull()
             if (saved != null) {
                 prefs.asciiImg = saved
+                prefs.asciiVideo = ""
+                asciiVideoLabel = "Видео не выбрано"
                 prefs.scene = 8
                 prefs.asciiOn = true
                 prefs.stamp = System.currentTimeMillis()
@@ -776,6 +781,30 @@ fun PoiPaperStudio(prefs:Prefs,onApplyWallpaper:()->Unit,onStopWallpaper:()->Uni
                 asciiPhotoMessage = "Не удалось импортировать фото. Попробуй другое изображение."
             }
             asciiPhotoBusy = false
+        }
+    }
+    val videoPicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri != null) scope.launch {
+            asciiVideoBusy = true
+            val result = runCatching {
+                withContext(kotlinx.coroutines.Dispatchers.IO) { VideoStore.save(context, uri) }
+            }
+            val saved = result.getOrNull()
+            if (saved != null) {
+                prefs.asciiVideo = saved
+                prefs.asciiImg = ""
+                asciiPhotoLabel = "Фото не выбрано"
+                prefs.scene = 8
+                prefs.asciiOn = true
+                prefs.stamp = System.currentTimeMillis()
+                asciiOn = true
+                asciiVideoLabel = saved
+                asciiVideoMessage = "Видео сохранено. Оно зациклено и ставится на паузу вместе с обоями."
+                asciiPhotoMessage = ""
+            } else {
+                asciiVideoMessage = result.exceptionOrNull()?.message ?: "Не удалось импортировать видео."
+            }
+            asciiVideoBusy = false
         }
     }
     StudioCard {
@@ -801,22 +830,32 @@ fun PoiPaperStudio(prefs:Prefs,onApplyWallpaper:()->Unit,onStopWallpaper:()->Uni
             Switch(asciiOn,{asciiOn=it;prefs.asciiOn=it})
         }
         Text("ИСТОЧНИК ASCII-СЦЕНЫ",color=StudioMuted,fontSize=10.sp,fontWeight=FontWeight.Bold)
-        Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(9.dp)) {
-            Column(Modifier.weight(1f)) {
-                Text(if (asciiPhotoLabel == "Демо-сцена") "Абстрактная демо-сцена" else "Импортированное фото",color=StudioText,fontSize=11.sp)
-                Text(asciiPhotoLabel.takeLast(32),color=StudioMuted,fontSize=9.sp,maxLines=1,overflow=TextOverflow.Ellipsis)
-            }
+        Text("Фото: ${if (prefs.asciiImg.isBlank()) "не выбрано" else asciiPhotoLabel.takeLast(28)}",color=StudioMuted,fontSize=10.sp,maxLines=1,overflow=TextOverflow.Ellipsis)
+        Text("Видео: ${if (prefs.asciiVideo.isBlank()) "не выбрано" else asciiVideoLabel.takeLast(28)}",color=StudioMuted,fontSize=10.sp,maxLines=1,overflow=TextOverflow.Ellipsis)
+        Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
             Button(
                 onClick={photoPicker.launch(ActivityResultContracts.PickVisualMedia.ImageOnly)},
-                enabled=!asciiPhotoBusy,
+                enabled=!asciiPhotoBusy && !asciiVideoBusy,
+                modifier=Modifier.weight(1f),
                 shape=RoundedCornerShape(12.dp),
                 colors=ButtonDefaults.buttonColors(containerColor=StudioAccent.copy(.22f))
             ) {
                 if(asciiPhotoBusy) CircularProgressIndicator(Modifier.size(13.dp),color=StudioAccent,strokeWidth=2.dp)
-                else Text("Выбрать фото",color=StudioText,fontSize=10.sp)
+                else Text("Фото",color=StudioText,fontSize=10.sp)
+            }
+            Button(
+                onClick={videoPicker.launch(ActivityResultContracts.PickVisualMedia.VideoOnly)},
+                enabled=!asciiPhotoBusy && !asciiVideoBusy,
+                modifier=Modifier.weight(1f),
+                shape=RoundedCornerShape(12.dp),
+                colors=ButtonDefaults.buttonColors(containerColor=StudioAccent.copy(.22f))
+            ) {
+                if(asciiVideoBusy) CircularProgressIndicator(Modifier.size(13.dp),color=StudioAccent,strokeWidth=2.dp)
+                else Text("Видео",color=StudioText,fontSize=10.sp)
             }
         }
         if(asciiPhotoMessage.isNotBlank()) Text(asciiPhotoMessage,color=StudioMuted,fontSize=10.sp)
+        if(asciiVideoMessage.isNotBlank()) Text(asciiVideoMessage,color=StudioMuted,fontSize=10.sp)
         Text("Режим",color=StudioMuted,fontSize=11.sp)
         Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(5.dp)) {
             AsciiFx.MODES.forEachIndexed { i,name -> FilterChip(asciiMode==i,{asciiMode=i;prefs.asciiMode=i},{Text(name,fontSize=10.sp)}) }
