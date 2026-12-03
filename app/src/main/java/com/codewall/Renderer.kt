@@ -108,10 +108,14 @@ class Renderer(private val ctx: Context, private val prefs: Prefs) {
     }
 
     /** Видимость обоев управляет и воспроизведением импортированного ролика. */
-    fun setVisible(visible: Boolean) { asciiVideo.setActive(visible) }
+    fun setVisible(visible: Boolean) {
+        wallpaperVisible = visible
+        asciiVideo.setActive(visible && !prefs.static)
+    }
 
     /** Экран скрыт: гасим эффекты касаний и ставим видео на паузу. */
     fun onHidden() {
+        wallpaperVisible = false
         for (i in 0..2) rpT[i] = 0L
         asciiVideo.setActive(false)
     }
@@ -179,6 +183,7 @@ class Renderer(private val ctx: Context, private val prefs: Prefs) {
 
     private var pairOn = false
     private var scrK = 1f
+    private var wallpaperVisible = false
 
     /** Ручная прокрутка перехода в предпросмотре: 0 — блокировка, 1 — рабочий стол. */
     fun scrubPair(k: Float) { pairProg = k; pairFrom = k; pairTo = k }
@@ -263,6 +268,7 @@ class Renderer(private val ctx: Context, private val prefs: Prefs) {
 
     fun render(cOut: Canvas, w: Float, h: Float, t: Float) {
         val st = System.nanoTime()
+        asciiVideo.setActive(wallpaperVisible && !prefs.static)
         tickTime()
         if (slotA == null) rebuildSlots()
         val col = prefs.colorInt
