@@ -107,8 +107,19 @@ class Renderer(private val ctx: Context, private val prefs: Prefs) {
         rpX[i] = x; rpY[i] = y; rpT[i] = System.nanoTime()
     }
 
-    /** Экран скрыт: гасим эффекты касаний. Рендер при этом уже остановлен сервисом. */
-    fun onHidden() { for (i in 0..2) rpT[i] = 0L }
+    /** Видимость обоев управляет и воспроизведением импортированного ролика. */
+    fun setVisible(visible: Boolean) { asciiVideo.setActive(visible) }
+
+    /** Экран скрыт: гасим эффекты касаний и ставим видео на паузу. */
+    fun onHidden() {
+        for (i in 0..2) rpT[i] = 0L
+        asciiVideo.setActive(false)
+    }
+
+    fun release() {
+        asciiVideo.release()
+        imgExec.shutdown()
+    }
 
     /** Поворот 3D-модели пальцем (dx, dy в пикселях). */
     fun swipe(dx: Float, dy: Float) { scenes.model.swipe(dx, dy) }
@@ -120,6 +131,7 @@ class Renderer(private val ctx: Context, private val prefs: Prefs) {
         applyText()
         rebuildSlots()
         scenes.reload()
+        asciiVideo.setSource(prefs.asciiVideo)
     }
 
     private fun applyText() {
@@ -292,7 +304,9 @@ class Renderer(private val ctx: Context, private val prefs: Prefs) {
                 if (st == 4) drawPairMatrix(c, w, h, kk)
             }
         } else layer(c, w, h, vt, home, sc, cx, cy, colNow, 1f)
-        if (asc != null && prefs.asciiImg.isNotBlank()) {
+        if (asc != null && prefs.asciiVideo.isNotBlank()) {
+            asciiVideo.draw(c, w, h)
+        } else if (asc != null && prefs.asciiImg.isNotBlank()) {
             val photo = asciiPhoto()
             if (photo != null) {
                 val save = c.save()
@@ -812,6 +826,7 @@ class Renderer(private val ctx: Context, private val prefs: Prefs) {
     // ---------- Неоновая кисть, картинки и текст-арт ----------
     private val neon = NeonBrush()
     private val ascii = AsciiFx(ctx, prefs)
+    private val asciiVideo = AsciiVideoSource(ctx) { onReady?.invoke() }
     private var neonSrc = ""
     private val asciiPhotoPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
     @Volatile private var asciiPhotoBitmap: Bitmap? = null
