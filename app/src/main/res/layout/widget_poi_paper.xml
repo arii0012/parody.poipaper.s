@@ -16,7 +16,7 @@
         android:orientation="vertical"
         android:gravity="center_vertical"
         android:padding="12dp">
-        <TextClock
+        <TextView
             android:id="@+id/widget_title"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -24,8 +24,6 @@
             android:textColor="#FFF4F7FF"
             android:textSize="24sp"
             android:textStyle="bold"
-            android:format12Hour="HH:mm"
-            android:format24Hour="HH:mm"
             android:maxLines="1"
             android:ellipsize="end" />
         <TextView
