@@ -55,7 +55,7 @@ private val StudioAccent = Color(0xFF9B8CFF)
 private data class StudioNav(val title:String,val icon:String,val badge:String="")
 
 @Composable
-fun PoiPaperStudio(prefs:Prefs,onApplyWallpaper:()->Unit,onStopWallpaper:()->Unit,onOpenEditor:()->Unit,onOpenBrush:()->Unit,onOpenLayout:()->Unit) {
+fun PoiCopyStudio(prefs:Prefs,onApplyWallpaper:()->Unit,onStopWallpaper:()->Unit,onOpenEditor:()->Unit,onOpenBrush:()->Unit,onOpenLayout:()->Unit) {
     val nav=remember { listOf(StudioNav("Главная","⌂"),StudioNav("Персонажи","✧"),StudioNav("Фигуры","◇"),StudioNav("Фото и стиль","▧"),StudioNav("Ещё","•••")) }
     var page by rememberSaveable { mutableIntStateOf(0) }
     var expanded by rememberSaveable { mutableStateOf(false) }
@@ -812,7 +812,6 @@ fun PoiPaperStudio(prefs:Prefs,onApplyWallpaper:()->Unit,onStopWallpaper:()->Uni
     }
 }
 @Composable private fun StudioCharacterLibrary(prefs:Prefs) {
-    LaunchedEffect(Unit) { kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { CrashLog.add(prefs.sp.let { LocalContext.current.applicationContext }, "Открыт раздел «Персонажи»", null) } }
     var universe by rememberSaveable { mutableStateOf("Все") }
     var selected by rememberSaveable { mutableStateOf(prefs.selectedCharacter) }
     var hairStyle by rememberSaveable { mutableIntStateOf(prefs.characterHair.coerceIn(0,3)) }
