@@ -11,7 +11,7 @@ android {
         minSdk = 26
         targetSdk = 34
         versionCode = 12
-        versionName = "5.0.0-ultimate-studio"
+        versionName = "5.1.0-poicopy"
     }
     buildFeatures { compose = true }
     composeOptions { kotlinCompilerExtensionVersion = "1.5.14" }
@@ -25,8 +25,8 @@ android {
 tasks.register<Copy>("copyDebugPoiPaperApk") {
     dependsOn("assembleDebug")
     from(layout.buildDirectory.dir("outputs/apk/debug")) { include("*.apk") }
-    into(layout.buildDirectory.dir("outputs/poipaper/debug"))
-    rename { "poipaper.apk" }
+    into(layout.buildDirectory.dir("outputs/poicopy/debug"))
+    rename { "poicopy.apk" }
 }
 
 tasks.register<Copy>("copyReleasePoiPaperApk") {
