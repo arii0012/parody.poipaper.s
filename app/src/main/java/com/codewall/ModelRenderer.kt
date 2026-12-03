@@ -23,7 +23,8 @@ import kotlin.math.sqrt
  * Все буферы создаются при сборке модели, в кадре новых больших объектов нет.
  */
 class ModelRenderer(private val ctx: Context, private val prefs: Prefs) {
-    private var prep: Prepared? = null
+    @Volatile private var prep: Prepared? = null
+    @Volatile private var released = false
     private var yaw = 0.6f
     private var pitch = 0.3f
     private var tumble = 0f
@@ -63,29 +64,40 @@ class ModelRenderer(private val ctx: Context, private val prefs: Prefs) {
 
     /** Собирает модель под текущее качество: упрощает до бюджета треугольников и готовит нормали и рёбра. */
     fun build() {
+        if (released) return
         val full = ModelStore.resolve(ctx, prefs.modelId) ?: Mesh.builtin(0)
         val q = when (prefs.quality) { 0 -> 0.5f; 2 -> 1.6f; else -> 1f }
         val budget = (2500f * q * PerformanceGuard.scale).toInt().coerceAtLeast(300)
         var m = full.axisFixed(prefs.modelAxis)
         if (m.triCount > budget) m = m.decimated(budget)
-        val p = m.prepare()
-        prep = p
-        val vc = m.vertCount; val tc = m.triCount
-        if (rx.size != vc) {
-            rx = FloatArray(vc); ry = FloatArray(vc); pz = FloatArray(vc); px = FloatArray(vc); py = FloatArray(vc)
-            dotN = FloatArray(vc * 2); dotM = FloatArray(vc * 2); dotF = FloatArray(vc * 2)
+        val prepared = m.prepare()
+        val vc = m.vertCount
+        val tc = m.triCount
+        val newRx = FloatArray(vc); val newRy = FloatArray(vc); val newPz = FloatArray(vc)
+        val newPx = FloatArray(vc); val newPy = FloatArray(vc)
+        val newDotN = FloatArray(vc * 2); val newDotM = FloatArray(vc * 2); val newDotF = FloatArray(vc * 2)
+        val newRnx = FloatArray(tc); val newRny = FloatArray(tc); val newRnz = FloatArray(tc)
+        val newKeys = LongArray(tc)
+        val newEdgeBuf = FloatArray(prepared.edges.size * 2)
+        // Publish the prepared mesh only after every matching work buffer is ready.
+        synchronized(this) {
+            if (released) return
+            rx = newRx; ry = newRy; pz = newPz; px = newPx; py = newPy
+            dotN = newDotN; dotM = newDotM; dotF = newDotF
+            rnx = newRnx; rny = newRny; rnz = newRnz; keys = newKeys
+            edgeBuf = newEdgeBuf
+            prep = prepared
         }
-        if (rnx.size != tc) { rnx = FloatArray(tc); rny = FloatArray(tc); rnz = FloatArray(tc); keys = LongArray(tc) }
-        edgeBuf = FloatArray(p.edges.size * 2)
     }
 
     /** Освобождает вспомогательную пиксельную поверхность при остановке обоев. */
-    fun release() {
+    fun release() = synchronized(this) {
+        released = true
+        prep = null
         pixBmp?.recycle()
         pixBmp = null
         pixCanvas = null
         pixPx = IntArray(0)
-        prep = null
         rx = FloatArray(0); ry = FloatArray(0); pz = FloatArray(0)
         px = FloatArray(0); py = FloatArray(0)
         rnx = FloatArray(0); rny = FloatArray(0); rnz = FloatArray(0)
