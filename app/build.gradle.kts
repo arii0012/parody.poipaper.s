@@ -22,13 +22,6 @@ android {
     kotlinOptions { jvmTarget = "17" }
 }
 
-tasks.register<Copy>("copyDebugPoiCopyApk") {
-    dependsOn("assembleDebug")
-    from(layout.buildDirectory.dir("outputs/apk/debug")) { include("*.apk") }
-    into(layout.buildDirectory.dir("outputs/poicopy/debug"))
-    rename { "poicopy.apk" }
-}
-
 tasks.register<Copy>("copyReleasePoiCopyApk") {
     dependsOn("assembleRelease")
     from(layout.buildDirectory.dir("outputs/apk/release")) { include("*.apk") }
