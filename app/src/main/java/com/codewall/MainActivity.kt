@@ -301,10 +301,18 @@ class MainActivity : ComponentActivity() {
         val dm = resources.displayMetrics
         val bmp = Bitmap.createBitmap(dm.widthPixels, dm.heightPixels, Bitmap.Config.ARGB_8888)
         val rr = Renderer(this, p)
-        rr.reload()
-        rr.setLocked(locked, false)
-        rr.render(Canvas(bmp), bmp.width.toFloat(), bmp.height.toFloat(), p.staticT)
-        return bmp
+        try {
+            rr.reload()
+            rr.setLocked(locked, false)
+            rr.render(Canvas(bmp), bmp.width.toFloat(), bmp.height.toFloat(), p.staticT)
+            return bmp
+        } catch (error: Throwable) {
+            if (!bmp.isRecycled) bmp.recycle()
+            throw error
+        } finally {
+            // This renderer is a one-shot export renderer, not the live wallpaper instance.
+            rr.release()
+        }
     }
 
     private fun saveFrame() {
@@ -312,8 +320,13 @@ class MainActivity : ComponentActivity() {
         Thread {
             try {
                 val bo = ByteArrayOutputStream()
-                renderBitmap(false).compress(Bitmap.CompressFormat.PNG, 100, bo)
-                pendingBytes = bo.toByteArray()
+                val bitmap = renderBitmap(false)
+                try {
+                    bitmap.compress(Bitmap.CompressFormat.PNG, 100, bo)
+                    pendingBytes = bo.toByteArray()
+                } finally {
+                    if (!bitmap.isRecycled) bitmap.recycle()
+                }
                 runOnUiThread { createDoc("poipaper.png", "image/png") }
             } catch (e: Throwable) {
                 CrashLog.add(this, "Сохранение кадра", e)
@@ -333,8 +346,16 @@ class MainActivity : ComponentActivity() {
         Thread {
             val ok = try {
                 val wm = WallpaperManager.getInstance(this)
-                if (which == 0 || which == 2) wm.setBitmap(renderBitmap(false), null, true, WallpaperManager.FLAG_SYSTEM)
-                if (which == 1 || which == 2) wm.setBitmap(renderBitmap(true), null, true, WallpaperManager.FLAG_LOCK)
+                if (which == 0 || which == 2) {
+                    val bitmap = renderBitmap(false)
+                    try { wm.setBitmap(bitmap, null, true, WallpaperManager.FLAG_SYSTEM) }
+                    finally { if (!bitmap.isRecycled) bitmap.recycle() }
+                }
+                if (which == 1 || which == 2) {
+                    val bitmap = renderBitmap(true)
+                    try { wm.setBitmap(bitmap, null, true, WallpaperManager.FLAG_LOCK) }
+                    finally { if (!bitmap.isRecycled) bitmap.recycle() }
+                }
                 true
             } catch (e: Throwable) { CrashLog.add(this, "Обычные обои", e); false }
             runOnUiThread { ui.toast(if (ok) "Обои поставлены" else "Не удалось поставить обои") }
