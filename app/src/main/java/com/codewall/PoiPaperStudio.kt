@@ -858,6 +858,17 @@ fun PoiPaperStudio(prefs:Prefs,onApplyWallpaper:()->Unit,onStopWallpaper:()->Uni
                 else Text("Видео",color=StudioText,fontSize=10.sp)
             }
         }
+        if(prefs.asciiImg.isNotBlank() || prefs.asciiVideo.isNotBlank()) {
+            TextButton(onClick={
+                prefs.asciiImg = ""
+                prefs.asciiVideo = ""
+                prefs.stamp = System.currentTimeMillis()
+                asciiPhotoLabel = "Демо-сцена"
+                asciiVideoLabel = "Видео не выбрано"
+                asciiPhotoMessage = "Источник сброшен. Используется демо-сцена."
+                asciiVideoMessage = ""
+            }) { Text("Сбросить источник",color=StudioAccent,fontSize=10.sp) }
+        }
         if(asciiPhotoMessage.isNotBlank()) Text(asciiPhotoMessage,color=StudioMuted,fontSize=10.sp)
         if(asciiVideoMessage.isNotBlank()) Text(asciiVideoMessage,color=StudioMuted,fontSize=10.sp)
         if(prefs.asciiVideo.isNotBlank()) {
