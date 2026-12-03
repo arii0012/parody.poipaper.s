@@ -47,10 +47,15 @@ class Scenes(private val ctx: Context, private val prefs: Prefs) {
 
     private fun buildPhoto() {
         photo?.recycle()
+        // Пользовательские фото загружает Renderer асинхронно: чтение диска здесь
+        // блокировало бы первый кадр live wallpaper.
+        photo = demoPhoto()
+    }
+
+    fun release() {
+        photo?.recycle()
         photo = null
-        val name = prefs.asciiImg
-        if (name.isNotEmpty()) photo = ImageStore.load(ctx, name)
-        if (photo == null) photo = demoPhoto()
+        model.release()
     }
 
     private fun drawPhoto(c: Canvas, w: Float, h: Float, t: Float) {
