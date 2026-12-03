@@ -52,7 +52,9 @@ object CharacterArt {
         if(w<=0f||h<=0f)return
         val entry=CharacterCatalog.find(id)
         val seed=id.hashCode()
-        val hue=((entry?.hue ?: 190f)+hueShift)%360f
+        val safeHueShift=hueShift.takeIf { it.isFinite() }?.coerceIn(-360f,360f) ?: 0f
+        val safeAura=auraStrength.takeIf { it.isFinite() }?.coerceIn(0f,2f) ?: 1f
+        val hue=(((entry?.hue ?: 190f)+safeHueShift)%360f+360f)%360f
         val accent=Color.HSVToColor(floatArrayOf(hue,.78f,.98f))
         val second=Color.HSVToColor(floatArrayOf((hue+145f)%360f,.68f,.9f))
         val baseHsv=FloatArray(3);Color.colorToHSV(baseColor,baseHsv)
@@ -62,13 +64,13 @@ object CharacterArt {
         val p=Paint(Paint.ANTI_ALIAS_FLAG)
         p.shader=RadialGradient(cx,cy,unit*.78f,intArrayOf(0xFF182A49.toInt(),0xFF0A1120.toInt(),Color.BLACK),null,Shader.TileMode.CLAMP)
         c.drawRect(0f,0f,w,h,p);p.shader=null
-        p.style=Paint.Style.STROKE;p.strokeWidth=unit*.006f;p.color=glow;p.alpha=(95f*auraStrength.coerceIn(0f,2f)).toInt()
+        p.style=Paint.Style.STROKE;p.strokeWidth=unit*.006f;p.color=glow;p.alpha=(95f*safeAura).toInt()
         for(i in 0..2)c.drawCircle(cx,cy,unit*(.25f+i*.105f)+sin(t*1.1f+i)*unit*.008f,p)
         p.style=Paint.Style.FILL
         for(i in 0 until 24){
             val a=i*2.39996f+t*(.08f+(i%3)*.025f)
             val r=unit*(.27f+(i%5)*.065f)
-            p.color=if(i%2==0)accent else second;p.alpha=((65+(i%4)*25)*auraStrength.coerceIn(0f,2f)).toInt().coerceIn(0,255)
+            p.color=if(i%2==0)accent else second;p.alpha=((65+(i%4)*25)*safeAura).toInt().coerceIn(0,255)
             c.drawCircle(cx+cos(a)*r,cy+sin(a)*r,unit*(.003f+(i%3)*.002f),p)
         }
         p.alpha=255
