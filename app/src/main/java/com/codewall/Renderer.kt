@@ -310,7 +310,7 @@ class Renderer(private val ctx: Context, private val prefs: Prefs) {
             }
         } else layer(c, w, h, vt, home, sc, cx, cy, colNow, 1f)
         if (asc != null && prefs.asciiVideo.isNotBlank()) {
-            asciiVideo.draw(c, w, h)
+            asciiVideo.draw(c, w, h, prefs.asciiVideoSpeed, prefs.asciiVideoStart, prefs.asciiVideoEnd, prefs.asciiVideoPingPong)
         } else if (asc != null && prefs.asciiImg.isNotBlank()) {
             val photo = asciiPhoto()
             if (photo != null) {
