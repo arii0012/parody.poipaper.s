@@ -292,6 +292,18 @@ class Renderer(private val ctx: Context, private val prefs: Prefs) {
                 if (st == 4) drawPairMatrix(c, w, h, kk)
             }
         } else layer(c, w, h, vt, home, sc, cx, cy, colNow, 1f)
+        if (asc != null && prefs.asciiImg.isNotBlank()) {
+            val photo = asciiPhoto()
+            if (photo != null) {
+                val save = c.save()
+                val scale = maxOf(w / photo.width, h / photo.height)
+                val dw = photo.width * scale
+                val dh = photo.height * scale
+                val dst = RectF((w - dw) * 0.5f, (h - dh) * 0.5f, (w + dw) * 0.5f, (h + dh) * 0.5f)
+                c.drawBitmap(photo, null, dst, asciiPhotoPaint)
+                c.restoreToCount(save)
+            }
+        }
         if (showBrush && prefs.brushOn) {
             val js = prefs.brushJson
             if (js != neonSrc) { neon.load(js); neonSrc = js }
@@ -801,6 +813,33 @@ class Renderer(private val ctx: Context, private val prefs: Prefs) {
     private val neon = NeonBrush()
     private val ascii = AsciiFx(ctx, prefs)
     private var neonSrc = ""
+    private val asciiPhotoPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+    @Volatile private var asciiPhotoBitmap: Bitmap? = null
+    @Volatile private var asciiPhotoName = ""
+    @Volatile private var asciiPhotoLoading = false
+
+    /** Загружает пользовательское фото вне потока отрисовки; кадр не блокирует wallpaper engine. */
+    private fun asciiPhoto(): Bitmap? {
+        val name = prefs.asciiImg
+        if (name.isBlank()) return null
+        if (asciiPhotoName != name) {
+            asciiPhotoName = name
+            asciiPhotoBitmap?.recycle()
+            asciiPhotoBitmap = null
+        }
+        val cached = asciiPhotoBitmap
+        if (cached != null) return cached
+        if (!asciiPhotoLoading) {
+            asciiPhotoLoading = true
+            imgExec.execute {
+                val loaded = try { ImageStore.load(ctx, name) } catch (_: Throwable) { null }
+                asciiPhotoBitmap = loaded
+                asciiPhotoLoading = false
+                onReady?.invoke()
+            }
+        }
+        return null
+    }
     private class ImgEntry { @Volatile var bmp: Bitmap? = null }
     private val imgs = LinkedHashMap<String, ImgEntry>(16, 0.75f, true)
     private val imgExec: java.util.concurrent.ExecutorService = java.util.concurrent.Executors.newSingleThreadExecutor()
