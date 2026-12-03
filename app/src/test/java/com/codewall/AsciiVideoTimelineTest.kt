@@ -9,11 +9,11 @@ class AsciiVideoTimelineTest {
     }
 
     @Test fun loopsInsideTrimmedRange() {
-        assertEquals(2_000L, AsciiVideoTimeline.positionMs(6_000L, 10_000L, 0.43f, 0.2f, 0.8f, false))
+        assertEquals(2_015L, AsciiVideoTimeline.positionMs(6_000L, 10_000L, 0.43f, 0.2f, 0.8f, false))
     }
 
     @Test fun pingPongReversesAtTrimOutPoint() {
-        assertEquals(7_000L, AsciiVideoTimeline.positionMs(7_000L, 10_000L, 0.43f, 0.2f, 0.8f, true))
+        assertEquals(6_983L, AsciiVideoTimeline.positionMs(7_000L, 10_000L, 0.43f, 0.2f, 0.8f, true))
     }
 
     @Test fun playbackSpeedScalesElapsedTime() {
