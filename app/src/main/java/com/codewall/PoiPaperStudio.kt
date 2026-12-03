@@ -228,6 +228,17 @@ fun PoiPaperStudio(prefs:Prefs,onApplyWallpaper:()->Unit,onStopWallpaper:()->Uni
     var backgroundAlpha by rememberSaveable { mutableFloatStateOf(80f) }
     var radius by rememberSaveable { mutableFloatStateOf(20f) }
     var autoSync by rememberSaveable { mutableStateOf(true) }
+    var widgetAccent by rememberSaveable { mutableIntStateOf(prefs.colorInt) }
+    val widgetPresets = listOf(
+        "Cyberpunk Neon" to 0xFF52F5C5.toInt(),
+        "Minimal Glass" to 0xFFB8C7D9.toInt(),
+        "Manga Ink" to 0xFFF0E8D8.toInt(),
+        "Yosuga Sky" to 0xFF77C8FF.toInt(),
+        "Solo Leveling" to 0xFF986BFF.toInt(),
+        "Matrix ASCII" to 0xFF55FF77.toInt(),
+        "AMOLED Stealth" to 0xFFFFFFFF.toInt(),
+        "Retro Pixel" to 0xFFFFB454.toInt()
+    )
     StudioCard {
         Text("СИСТЕМНЫЕ ВИДЖЕТЫ", color=StudioAccent, fontSize=10.sp, fontWeight=FontWeight.Bold)
         Text("Настоящие виджеты лаунчера Android", color=StudioText, fontSize=20.sp, fontWeight=FontWeight.Bold)
@@ -243,10 +254,10 @@ fun PoiPaperStudio(prefs:Prefs,onApplyWallpaper:()->Unit,onStopWallpaper:()->Uni
                 }
                 Text(if(selected==index) "ВЫБРАН" else "WIDGET", color=StudioAccent, fontSize=9.sp)
             }
-            Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(radius.dp)).background(Color(0xCC101827).copy(alpha=backgroundAlpha/100f)).border(1.dp,StudioAccent.copy(.45f),RoundedCornerShape(radius.dp)).padding(14.dp)) {
+            Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(radius.dp)).background(Color(0xCC101827).copy(alpha=backgroundAlpha/100f)).border(1.dp,Color(widgetAccent).copy(alpha=.72f),RoundedCornerShape(radius.dp)).padding(14.dp)) {
                 Column {
                     Text(if(index==0) "21:48" else if(index==1) "Now Playing" else if(index==2) "86%  ·  Battery" else if(index==3) customText else "✦  PoiPaper", color=StudioText, fontSize=19.sp, fontWeight=FontWeight.Bold)
-                    Text(if(index==0) "Среда, 2 декабря" else if(index==1) "Music glass interface" else if(index==2) "System Aura" else if(index==3) "Твой текст на рабочем столе" else "Переключить сцену  ·  Цвет  ·  Эффект", color=StudioAccent, fontSize=11.sp)
+                    Text(if(index==0) "Среда, 2 декабря" else if(index==1) "Music glass interface" else if(index==2) "System Aura" else if(index==3) "Твой текст на рабочем столе" else "Переключить сцену  ·  Цвет  ·  Эффект", color=Color(widgetAccent), fontSize=11.sp)
                 }
             }
             Button(onClick={ selected=index }, colors=ButtonDefaults.buttonColors(containerColor=if(selected==index) StudioAccent.copy(.28f) else Color.White.copy(.08f))) {
@@ -263,7 +274,7 @@ fun PoiPaperStudio(prefs:Prefs,onApplyWallpaper:()->Unit,onStopWallpaper:()->Uni
                         putExtra("widget_subtitle", item.second)
                         putExtra("widget_background", 0xCC101827.toInt())
                         putExtra("widget_foreground", 0xFFF4F7FF.toInt())
-                        putExtra("widget_accent", prefs.colorInt)
+                        putExtra("widget_accent", widgetAccent)
                         putExtra("widget_alpha", backgroundAlpha.toInt())
                         putExtra("widget_radius", radius.toInt())
                         putExtra("widget_auto_sync", autoSync)
@@ -277,6 +288,18 @@ fun PoiPaperStudio(prefs:Prefs,onApplyWallpaper:()->Unit,onStopWallpaper:()->Uni
             }
         }
         Spacer(Modifier.height(10.dp))
+    }
+    StudioCard {
+        Text("8 ГОТОВЫХ СТИЛЕЙ", color=StudioText, fontWeight=FontWeight.Bold)
+        widgetPresets.forEachIndexed { presetIndex, preset ->
+            Button(onClick={
+                widgetAccent=preset.second
+                backgroundAlpha=if(presetIndex==6) 100f else 82f
+                radius=if(presetIndex==5) 4f else if(presetIndex==1) 28f else 20f
+            }, colors=ButtonDefaults.buttonColors(containerColor=Color(preset.second).copy(alpha=.22f))) {
+                Text(preset.first, color=StudioText, fontSize=11.sp)
+            }
+        }
     }
     StudioCard {
         Text("ОБЩИЙ СТИЛЬ НОВОГО ВИДЖЕТА", color=StudioText, fontWeight=FontWeight.Bold)
