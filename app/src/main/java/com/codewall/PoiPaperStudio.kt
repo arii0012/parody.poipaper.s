@@ -839,10 +839,12 @@ fun PoiPaperStudio(prefs:Prefs,onApplyWallpaper:()->Unit,onStopWallpaper:()->Uni
 @Composable private fun StudioShaderLibrary(prefs:Prefs) {
     val context=LocalContext.current
     val previewFx=remember(context,prefs) { AsciiFx(context,prefs) }
+    DisposableEffect(previewFx) { onDispose { previewFx.release() } }
     var previewTime by remember { mutableFloatStateOf(0f) }
     LaunchedEffect(previewFx) { while(true) { delay(100); previewTime+=.1f } }
     var asciiOn by rememberSaveable { mutableStateOf(prefs.asciiOn) }
     var asciiMode by rememberSaveable { mutableIntStateOf(prefs.asciiMode) }
+    var asciiShader by rememberSaveable { mutableIntStateOf(prefs.asciiShader) }
     var asciiRamp by rememberSaveable { mutableIntStateOf(prefs.asciiRamp) }
     var asciiCols by rememberSaveable { mutableIntStateOf(prefs.asciiCols) }
     var asciiScan by rememberSaveable { mutableFloatStateOf(prefs.asciiScan) }
@@ -979,6 +981,24 @@ fun PoiPaperStudio(prefs:Prefs,onApplyWallpaper:()->Unit,onStopWallpaper:()->Uni
         Text("Режим",color=StudioMuted,fontSize=11.sp)
         Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(5.dp)) {
             AsciiFx.MODES.forEachIndexed { i,name -> FilterChip(asciiMode==i,{asciiMode=i;prefs.asciiMode=i},{Text(name,fontSize=10.sp)}) }
+        }
+        Text("НОВЫЕ ЖИВЫЕ ШЕЙДЕРЫ",color=StudioMuted,fontSize=10.sp,fontWeight=FontWeight.Bold)
+        Text("Эффекты вдохновлены Liquid Ether, Pixel Blast, Prismatic Burst, Plasma и другими визуальными направлениями.",color=StudioMuted,fontSize=10.sp,lineHeight=14.sp)
+        Column(verticalArrangement=Arrangement.spacedBy(5.dp)) {
+            AsciiFx.SHADER_NAMES.chunked(3).forEach { group ->
+                Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(5.dp)) {
+                    group.forEach { name ->
+                        val index=AsciiFx.SHADER_NAMES.indexOf(name)
+                        FilterChip(
+                            selected=asciiShader==index,
+                            onClick={asciiShader=index;prefs.asciiShader=index;prefs.stamp=System.currentTimeMillis()},
+                            label={Text(name,fontSize=9.sp,maxLines=1)},
+                            modifier=Modifier.weight(1f)
+                        )
+                    }
+                    if(group.size<3) repeat(3-group.size){Spacer(Modifier.weight(1f))}
+                }
+            }
         }
         Text("Символьный набор",color=StudioMuted,fontSize=11.sp)
         Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(5.dp)) {
@@ -1221,6 +1241,7 @@ fun PoiPaperStudio(prefs:Prefs,onApplyWallpaper:()->Unit,onStopWallpaper:()->Uni
         }
     }
     val model=remember(context,selectedModel,prefs.modelAxis,prefs.quality) { ModelRenderer(context,prefs) }
+    DisposableEffect(model) { onDispose { model.release() } }
     var modelReady by remember(model) { mutableStateOf(false) }
     var modelError by remember(model) { mutableStateOf("") }
     LaunchedEffect(model) {
