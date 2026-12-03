@@ -10,9 +10,12 @@ import java.util.Locale
 /** Журнал сбоев: пишет необработанные и пойманные ошибки в файл, чтобы их можно было прочитать и скопировать. */
 object CrashLog {
     private const val MAX = 20000
+    @Volatile private var installed = false
     private fun file(ctx: Context) = File(ctx.filesDir, "crash.log")
 
-    fun install(ctx: Context) {
+    @Synchronized fun install(ctx: Context) {
+        if (installed) return
+        installed = true
         val app = ctx.applicationContext
         val prev = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler { t, e ->
