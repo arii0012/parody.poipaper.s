@@ -133,6 +133,18 @@ half4 main(float2 fc) {
         return a
     }
 
+    /** Освобождает крупные буферы при уничтожении wallpaper engine. */
+    fun release() {
+        off?.recycle()
+        off = null
+        offCanvas = null
+        atlasBmp?.recycle()
+        atlasBmp = null
+        atlasSh = null
+        shader = null
+        px = IntArray(0)
+    }
+
     /** Выводит ASCII-картинку на экран. */
     fun finish(c: Canvas, w: Float, h: Float, t: Float) {
         val b = off ?: return
