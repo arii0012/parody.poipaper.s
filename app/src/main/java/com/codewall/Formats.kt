@@ -14,7 +14,7 @@ import java.io.ByteArrayOutputStream
 object Formats {
     const val MAX = 262144
     val CATEGORIES = listOf("Минимализм", "Киберпанк", "Игры", "Аниме", "Животные", "Природа", "Космос", "Разное")
-    val SCENES = listOf("Код-фигура", "Чёрная дыра", "Подарок", "Сердце из слов", "Планета", "Галактика", "Матрица", "3D-модель", "ASCII-фото")
+    val SCENES = listOf("Код-фигура", "Чёрная дыра", "Подарок", "Сердце из слов", "Планета", "Галактика", "Матрица", "3D-модель", "ASCII-фото", "Персонаж", "ASCII Bloom Rose", "ASCII Lakeside Seasons", "Fiber Optic Arcs", "Starburst", "Neon Skill Tree", "ASCII Torus", "ASCII Flow Waves", "Cyber Rain Pillars", "Wireframe Terrain", "Neural Nest Radar")
 
     class Invalid(m: String) : Exception(m)
     class Poa(val name: String, val author: String, val category: String, val desc: String, val shapeName: String?,
@@ -192,7 +192,7 @@ object Formats {
         if (o.has("scene")) {
             val sc = o.optJSONObject("scene") ?: throw Invalid("поле «scene» повреждено")
             onlyKeys(sc, setOf("type", "target", "density", "words", "message", "label", "model", "modelStyle"))
-            num(sc, "type", 0.0, 8.0); num(sc, "target", 0.0, 1.0); num(sc, "density", 0.4, 1.5); num(sc, "model", 0.0, 29.0); num(sc, "modelStyle", 0.0, 7.0)
+            num(sc, "type", 0.0, 19.0); num(sc, "target", 0.0, 1.0); num(sc, "density", 0.4, 1.5); num(sc, "model", 0.0, 29.0); num(sc, "modelStyle", 0.0, 7.0)
             if (sc.has("words")) {
                 val wa = sc.optJSONArray("words") ?: throw Invalid("слова повреждены")
                 if (wa.length() > 14) throw Invalid("слишком много слов")
@@ -228,7 +228,7 @@ object Formats {
     fun applyPoa(p: Prefs, ctx: Context, poa: Poa, keys: Set<String>, persist: Boolean = true) {
         val s = poa.settings; val w = poa.widgets; val sc = poa.scene; val sh = poa.shape
         if (sc != null && "scene" in keys) {
-            p.scene = sc.optInt("type", 0).coerceIn(0, 8); p.target = sc.optInt("target", 0).coerceIn(0, 1)
+            p.scene = sc.optInt("type", 0).coerceIn(0, 19); p.target = sc.optInt("target", 0).coerceIn(0, 1)
             p.density = sc.optDouble("density", 1.0).toFloat().coerceIn(0.4f, 1.5f)
             val wa = sc.optJSONArray("words")
             if (wa != null) { val l = ArrayList<String>(); for (k in 0 until wa.length()) l.add(clean(wa.getString(k), 18)); p.words = l.filter { it.isNotEmpty() }.joinToString(",") }
