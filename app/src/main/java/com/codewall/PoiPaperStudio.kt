@@ -683,9 +683,9 @@ fun PoiPaperStudio(prefs:Prefs,onApplyWallpaper:()->Unit,onStopWallpaper:()->Uni
 @Composable private fun StudioCharacterLibrary(prefs:Prefs) {
     var universe by rememberSaveable { mutableStateOf("Все") }
     var selected by rememberSaveable { mutableStateOf(prefs.selectedCharacter) }
-    var hairStyle by rememberSaveable { mutableIntStateOf(prefs.characterHair) }
-    var aura by rememberSaveable { mutableFloatStateOf(prefs.characterAura) }
-    var hueShift by rememberSaveable { mutableFloatStateOf(prefs.characterHue) }
+    var hairStyle by rememberSaveable { mutableIntStateOf(prefs.characterHair.coerceIn(0,3)) }
+    var aura by rememberSaveable { mutableFloatStateOf(prefs.characterAura.takeIf { it.isFinite() }?.coerceIn(0f,2f) ?: 1f) }
+    var hueShift by rememberSaveable { mutableFloatStateOf(prefs.characterHue.takeIf { it.isFinite() }?.coerceIn(0f,360f) ?: 0f) }
     var query by rememberSaveable { mutableStateOf("") }
     val entries=CharacterCatalog.all.filter { (universe=="Все" || it.universe==universe) && (query.isBlank() || it.name.contains(query,true) || it.universe.contains(query,true)) }
     val selectedEntry=CharacterCatalog.find(selected) ?: CharacterCatalog.all.first()
@@ -1200,9 +1200,16 @@ fun PoiPaperStudio(prefs:Prefs,onApplyWallpaper:()->Unit,onStopWallpaper:()->Uni
     }
     val model=remember(context,selectedModel,prefs.modelAxis,prefs.quality) { ModelRenderer(context,prefs) }
     var modelReady by remember(model) { mutableStateOf(false) }
+    var modelError by remember(model) { mutableStateOf("") }
     LaunchedEffect(model) {
-        withContext(kotlinx.coroutines.Dispatchers.Default) { model.build() }
-        modelReady=true
+        modelReady=false
+        modelError=""
+        val result=runCatching { withContext(kotlinx.coroutines.Dispatchers.Default) { model.build() } }
+        result.onSuccess { modelReady=true }
+            .onFailure { error ->
+                modelError=error.message ?: "Не удалось подготовить модель"
+                CrashLog.add(context,"3D-предпросмотр модели",error)
+            }
     }
     val motion=rememberInfiniteTransition(label="model-preview-motion")
     val time by motion.animateFloat(0f,60f,infiniteRepeatable(tween(60000),RepeatMode.Restart),label="model-preview-time")
@@ -1231,7 +1238,8 @@ fun PoiPaperStudio(prefs:Prefs,onApplyWallpaper:()->Unit,onStopWallpaper:()->Uni
             Canvas(Modifier.matchParentSize().pointerInput(model,modelReady){detectDragGestures{_,dragAmount->if(modelReady)model.swipe(dragAmount.x,dragAmount.y)}}) {
                 if(modelReady) drawIntoCanvas { canvas -> model.draw(canvas.nativeCanvas,size.width,size.height,time,.52f) }
             }
-            if(!modelReady) CircularProgressIndicator(color=StudioAccent,strokeWidth=2.dp)
+            if(!modelReady && modelError.isBlank()) CircularProgressIndicator(color=StudioAccent,strokeWidth=2.dp)
+            if(modelError.isNotBlank()) Text("Предпросмотр недоступен: $modelError",color=Color(0xFFFF9A9A),fontSize=10.sp,modifier=Modifier.align(Alignment.BottomCenter).padding(8.dp))
         }
         Text("Проводи пальцем по модели, чтобы вращать её с инерцией.",color=StudioMuted,fontSize=10.sp)
         Text("Стиль модели",color=StudioMuted,fontSize=11.sp)
