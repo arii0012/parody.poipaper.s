@@ -6,6 +6,15 @@ plugins {
 android {
     namespace = "com.codewall"
     compileSdk = 34
+    signingConfigs {
+        // A single distributable APK must be signed; use the standard local debug key in CI.
+        getByName("debug")
+    }
+    buildTypes {
+        getByName("release") {
+            signingConfig = signingConfigs.getByName("debug")
+        }
+    }
     defaultConfig {
         applicationId = "com.codewall"
         minSdk = 26
