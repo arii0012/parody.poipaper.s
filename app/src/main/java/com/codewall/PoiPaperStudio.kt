@@ -1009,8 +1009,8 @@ fun PoiPaperStudio(prefs:Prefs,onApplyWallpaper:()->Unit,onStopWallpaper:()->Uni
     val context=LocalContext.current
     val previewFx=remember(context,prefs) { AsciiFx(context,prefs) }
     DisposableEffect(previewFx) { onDispose { previewFx.release() } }
-    var previewTime by remember { mutableFloatStateOf(0f) }
-    LaunchedEffect(previewFx) { while(true) { delay(100); previewTime+=.1f } }
+    // Pause the shader preview while the Activity is backgrounded; reuse the lifecycle-aware clock.
+    val previewTime = rememberStudioMotion(10000L) * 10f
     var asciiOn by rememberSaveable { mutableStateOf(prefs.asciiOn) }
     var asciiMode by rememberSaveable { mutableIntStateOf(prefs.asciiMode) }
     var asciiShader by rememberSaveable { mutableIntStateOf(prefs.asciiShader) }
