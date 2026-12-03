@@ -243,10 +243,15 @@ class CodeWallpaperService : WallpaperService() {
             try {
                 renderer.render(c, c.width.toFloat(), c.height.toFloat(), t)
             } catch (e: Throwable) {
-                // одна неудачная отрисовка (в том числе нехватка памяти) не должна ронять обои
+                // A failed frame must not terminate the wallpaper engine.
                 logErr("Ошибка отрисовки", e)
             } finally {
-                holder.unlockCanvasAndPost(c)
+                // Surface may be destroyed between lock and post on some launchers.
+                try {
+                    holder.unlockCanvasAndPost(c)
+                } catch (e: Throwable) {
+                    logErr("Освобождение поверхности обоев", e)
+                }
             }
         }
     }
