@@ -27,6 +27,8 @@ class GenerativeAsciiAndTopologyEngine {
     private val path = Path()
     private val rect = RectF()
     private val glyphs = " .,:;irsXA253hMHGS#9B&@"
+    private val glyphChars = glyphs.toCharArray()
+    private val digits = "0123456789".toCharArray()
     private val rainX = FloatArray(36) { ((it * 37 + 11) % 101) / 101f }
     private val rainPhase = FloatArray(36) { ((it * 19 + 7) % 97) / 97f }
     private val nodesX = FloatArray(24) { ((it * 43 + 17) % 101) / 101f }
@@ -50,13 +52,15 @@ class GenerativeAsciiAndTopologyEngine {
     }
 
     private fun glowAt(c: Canvas, x: Float, y: Float, r: Float, color: Int, alpha: Int) {
-        glow.shader = android.graphics.RadialGradient(
-            x, y, max(1f, r),
-            intArrayOf((color and 0x00FFFFFF) or (alpha.coerceIn(0, 255) shl 24), color and 0x00FFFFFF),
-            null, android.graphics.Shader.TileMode.CLAMP
-        )
-        c.drawCircle(x, y, r, glow)
+        // Layered translucent discs avoid allocating a new gradient shader on every frame.
         glow.shader = null
+        glow.style = Paint.Style.FILL
+        glow.color = color
+        for (i in 5 downTo 1) {
+            glow.alpha = (alpha * (1f - i / 6f) * (1f - i / 6f)).toInt().coerceIn(0, 255)
+            c.drawCircle(x, y, r * i / 5f, glow)
+        }
+        glow.alpha = 255
     }
 
     private fun ascii(c: Canvas, w: Float, h: Float, t: Float, color: Int, density: Float, field: (Float, Float) -> Float) {
@@ -77,7 +81,7 @@ class GenerativeAsciiAndTopologyEngine {
                 val idx = (v * (glyphs.length - 1)).toInt().coerceIn(0, glyphs.lastIndex)
                 p.color = color
                 p.alpha = (55 + v * 200f).toInt().coerceIn(0, 255)
-                c.drawText(glyphs.substring(idx, idx + 1), left + x * cell * .62f, top + (y + 1) * cell, p)
+                c.drawText(glyphChars, idx, 1, left + x * cell * .62f, top + (y + 1) * cell, p)
             }
         }
         p.alpha = 255
@@ -218,10 +222,10 @@ class GenerativeAsciiAndTopologyEngine {
             for (j in 0 until 13) {
                 val y = head - j * cell
                 if (y < 0f || y > h) continue
-                val ch = ((i * 13 + j * 7 + (t * 5f).toInt()) % 10).toString()
+                val ch = ((i * 13 + j * 7 + (t * 5f).toInt()) % 10)
                 p.color = if (j == 0) Color.WHITE else color
                 p.alpha = if (j == 0) 255 else (180 - j * 12).coerceAtLeast(20)
-                c.drawText(ch, x, y, p)
+                c.drawText(digits, ch, 1, x, y, p)
             }
         }
         p.alpha = 255
