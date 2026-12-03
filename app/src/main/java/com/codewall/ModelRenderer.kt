@@ -79,6 +79,21 @@ class ModelRenderer(private val ctx: Context, private val prefs: Prefs) {
         edgeBuf = FloatArray(p.edges.size * 2)
     }
 
+    /** Освобождает вспомогательную пиксельную поверхность при остановке обоев. */
+    fun release() {
+        pixBmp?.recycle()
+        pixBmp = null
+        pixCanvas = null
+        pixPx = IntArray(0)
+        prep = null
+        rx = FloatArray(0); ry = FloatArray(0); pz = FloatArray(0)
+        px = FloatArray(0); py = FloatArray(0)
+        rnx = FloatArray(0); rny = FloatArray(0); rnz = FloatArray(0)
+        keys = LongArray(0); edgeBuf = FloatArray(0)
+        dotN = FloatArray(0); dotM = FloatArray(0); dotF = FloatArray(0)
+        glowSh = null
+    }
+
     /** Движение пальца по экрану: dx, dy в пикселях. Даёт поворот с инерцией. */
     fun swipe(dx: Float, dy: Float) {
         yaw += dx * 0.012f
