@@ -45,6 +45,7 @@ class AsciiVideoSource(
             durationMs = 0L
             lastRequestedMs = -1L
             elapsedBeforePause = 0L
+            if (active) activeSince = SystemClock.uptimeMillis()
             currentFrame?.recycle()
             currentFrame = null
             loading = false
