@@ -58,7 +58,7 @@ private data class StudioNav(val title:String,val icon:String,val badge:String="
 
 @Composable
 fun PoiPaperStudio(prefs:Prefs,onApplyWallpaper:()->Unit,onStopWallpaper:()->Unit,onOpenEditor:()->Unit,onOpenBrush:()->Unit,onOpenLayout:()->Unit) {
-    val nav=remember { listOf(StudioNav("Холст и Сцена","◈"),StudioNav("Персонажи","✧","23"),StudioNav("100+ Фигур и Пачки","◇","100+"),StudioNav("Фото и Стили","▧"),StudioNav("Шейдеры и Частицы","⌁"),StudioNav("Парные обои 2.0","∞"),StudioNav("3D-Предпросмотр","▣"),StudioNav("Настройки UI","⚙"),StudioNav("Системные виджеты","▦","5"),StudioNav("Профиль","●"),StudioNav("ASCII & Topology","⌁","10")) }
+    val nav=remember { listOf(StudioNav("Главная","⌂"),StudioNav("Персонажи","✧"),StudioNav("Фигуры","◇"),StudioNav("Фото и стиль","▧"),StudioNav("Ещё","•••")) }
     var page by rememberSaveable { mutableIntStateOf(0) }
     var expanded by rememberSaveable { mutableStateOf(false) }
     var query by rememberSaveable { mutableStateOf("") }
@@ -103,7 +103,7 @@ fun PoiPaperStudio(prefs:Prefs,onApplyWallpaper:()->Unit,onStopWallpaper:()->Uni
             Spacer(Modifier.height(18.dp))
             Row(verticalAlignment=Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text(nav[page].title,color=StudioText,fontSize=24.sp,fontWeight=FontWeight.Bold)
+                    Text(when(page){0->"Главная";1->"Персонажи";2->"Фигуры";3->"Фото и стиль";4,11->"Ещё";5->"Парные обои";6->"3D-предпросмотр";7->"Настройки";8->"Виджеты";9->"Профиль";10->"ASCII & Topology";else->"PoiPaper"},color=StudioText,fontSize=24.sp,fontWeight=FontWeight.Bold)
                     Text("PoiPaper 5.0 · Ultimate Studio",color=StudioMuted,fontSize=12.sp)
                 }
                 Button(onClick={haptic.performHapticFeedback(HapticFeedbackType.LongPress);if(running){applying=false;onStopWallpaper()}else{applying=true;onApplyWallpaper()}},enabled=!applying,shape=RoundedCornerShape(15.dp),colors=ButtonDefaults.buttonColors(containerColor=color.copy(.24f))) {
@@ -116,7 +116,7 @@ fun PoiPaperStudio(prefs:Prefs,onApplyWallpaper:()->Unit,onStopWallpaper:()->Uni
                 Column(Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState())) {
                     when(page) {
                         0 -> StudioScene(prefs,color,Color(previousColor),hue,sat,light,channel,{previousColor=prefs.colorInt;hue=it;preset=-1;haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)},{previousColor=prefs.colorInt;sat=it;preset=-1},{previousColor=prefs.colorInt;light=it;preset=-1},{channel=it},pro,{pro=it;prefs.sp.edit().putBoolean("studio_pro",it).apply()},{val restore=previousColor;previousColor=prefs.colorInt;val hsv=FloatArray(3);AndroidColor.colorToHSV(restore,hsv);hue=hsv[0];sat=hsv[1];light=hsv[2]},onApplyWallpaper,onOpenBrush)
-                        1 -> StudioCatalog("Персонажи · 23 вселенные",listOf("One Piece","Vinland Saga","Hell's Paradise","Yosuga no Sora","Jujutsu Kaisen","Demon Slayer","Naruto","Bleach","Solo Leveling","Mob Psycho 100","Hunter × Hunter","Fullmetal Alchemist","Re:Zero","Attack on Titan","Chainsaw Man","Tokyo Ghoul","JoJo","Berserk","Evangelion","Code Geass","Death Note","Fate","Cinema & Cyberpunk"),query,{query=it})
+                        1 -> StudioCharacterLibrary(prefs)
                         2 -> StudioShapeLibrary(prefs)
                         3 -> StudioTextStudio(prefs,onOpenEditor,onOpenBrush)
                         4 -> StudioShaderLibrary(prefs)
@@ -126,6 +126,7 @@ fun PoiPaperStudio(prefs:Prefs,onApplyWallpaper:()->Unit,onStopWallpaper:()->Uni
                         8 -> StudioWidgets(prefs)
                         9 -> StudioProfile(prefs)
                         10 -> StudioTopology(prefs)
+                        11 -> StudioMore { destination -> page=destination; query="" }
                     }
                     if(page==0 && compact) {
                         Spacer(Modifier.height(12.dp))
@@ -142,7 +143,7 @@ fun PoiPaperStudio(prefs:Prefs,onApplyWallpaper:()->Unit,onStopWallpaper:()->Uni
             }
         }
         val alignment=when(dock){"Справа"->Alignment.CenterEnd;"Снизу"->Alignment.BottomCenter;else->Alignment.CenterStart}
-        StudioDock(nav,page,expanded,if(dock=="Снизу")(maxWidth-16.dp).coerceAtMost(320.dp) else dockWidth,blur,alpha,radius,iconSize,alignment,{expanded=!expanded;haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)},{page=it;expanded=false;query=""})
+        StudioDock(nav,if(page in 5..10 || page==11)4 else page,expanded,if(dock=="Снизу")(maxWidth-16.dp).coerceAtMost(320.dp) else dockWidth,blur,alpha,radius,iconSize,alignment,{expanded=!expanded;haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)},{page=if(it==4)11 else it;expanded=false;query=""})
     }
     }
 }
@@ -530,6 +531,30 @@ fun PoiPaperStudio(prefs:Prefs,onApplyWallpaper:()->Unit,onStopWallpaper:()->Uni
         }
     }
 }
+@Composable private fun StudioMore(onNavigate:(Int)->Unit) {
+    val items=listOf(
+        Triple("Парные обои 2.0","Разные сцены для блокировки и рабочего стола",5),
+        Triple("3D Studio","Модели, материалы и вращение",6),
+        Triple("Настройки интерфейса","Положение меню, стекло и размеры",7),
+        Triple("Системные виджеты","Часы, музыка, батарея и текст",8),
+        Triple("Профиль","Дополнительные функции профиля",9),
+        Triple("ASCII & Topology","Процедурные ASCII- и 3D-сцены",10)
+    )
+    StudioCard {
+        Text("ДОПОЛНИТЕЛЬНЫЕ ИНСТРУМЕНТЫ",color=StudioAccent,fontSize=10.sp,fontWeight=FontWeight.Bold)
+        Text("Главный экран оставлен для основных действий. Редкие и расширенные инструменты находятся здесь.",color=StudioMuted,fontSize=11.sp)
+    }
+    items.forEach { item ->
+        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(15.dp)).background(StudioPanel).border(1.dp,StudioLine,RoundedCornerShape(15.dp)).clickable { onNavigate(item.third) }.padding(14.dp),verticalAlignment=Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(item.first,color=StudioText,fontSize=14.sp,fontWeight=FontWeight.SemiBold)
+                Text(item.second,color=StudioMuted,fontSize=10.sp)
+            }
+            Text("›",color=StudioAccent,fontSize=23.sp)
+        }
+    }
+}
+
 @Composable private fun StudioTopology(prefs: Prefs) {
     val scenes = listOf(
         "ASCII Bloom Rose" to 10, "ASCII Lakeside Seasons" to 11,
@@ -698,14 +723,20 @@ fun PoiPaperStudio(prefs:Prefs,onApplyWallpaper:()->Unit,onStopWallpaper:()->Uni
         }
         Text("КАТАЛОГ · ${entries.size}",color=StudioMuted,fontSize=10.sp,fontWeight=FontWeight.Bold)
         val rows=entries.chunked(3)
-        LazyColumn(Modifier.fillMaxWidth().height(430.dp),verticalArrangement=Arrangement.spacedBy(7.dp)) {
-            items(rows.size) { rowIndex ->
-                val row=rows[rowIndex]
+        var visibleRows by rememberSaveable { mutableIntStateOf(24) }
+        LaunchedEffect(universe,query) { visibleRows=24 }
+        Column(Modifier.fillMaxWidth(),verticalArrangement=Arrangement.spacedBy(7.dp)) {
+            rows.take(visibleRows).forEach { row ->
                 Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(7.dp)) {
                     row.forEach { entry ->
                         StudioCharacterTile(entry,selected==entry.id,Modifier.weight(1f)){selected=entry.id}
                     }
                     repeat(3-row.size){Spacer(Modifier.weight(1f))}
+                }
+            }
+            if(rows.size>visibleRows) {
+                OutlinedButton(onClick={visibleRows=(visibleRows+24).coerceAtMost(rows.size)},modifier=Modifier.fillMaxWidth()) {
+                    Text("Показать ещё персонажей",color=StudioText,fontSize=11.sp)
                 }
             }
         }
