@@ -119,6 +119,9 @@ class Renderer(private val ctx: Context, private val prefs: Prefs) {
     fun release() {
         onReady = null
         asciiVideo.release()
+        ascii.release()
+        asciiPhotoBitmap?.recycle()
+        asciiPhotoBitmap = null
         imgExec.shutdown()
     }
 
