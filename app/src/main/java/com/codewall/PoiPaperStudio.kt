@@ -152,13 +152,30 @@ fun PoiPaperStudio(prefs:Prefs,onApplyWallpaper:()->Unit,onStopWallpaper:()->Uni
 }
 
 @Composable private fun rememberStudioMotion(durationMillis: Long): Float {
+    val owner = LocalLifecycleOwner.current
+    var started by remember(owner) {
+        mutableStateOf(owner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED))
+    }
+    DisposableEffect(owner) {
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_START -> started = true
+                Lifecycle.Event.ON_STOP, Lifecycle.Event.ON_DESTROY -> started = false
+                else -> Unit
+            }
+        }
+        owner.lifecycle.addObserver(observer)
+        onDispose { owner.lifecycle.removeObserver(observer) }
+    }
     var phase by remember(durationMillis) { mutableFloatStateOf(0f) }
-    LaunchedEffect(durationMillis) {
-        val frameMillis = 1000L / 30L
-        while (true) {
-            delay(frameMillis)
-            phase += frameMillis.toFloat() / durationMillis.coerceAtLeast(frameMillis)
-            if (phase >= 1f) phase -= 1f
+    LaunchedEffect(durationMillis, started) {
+        if (started) {
+            val frameMillis = 1000L / 30L
+            while (true) {
+                delay(frameMillis)
+                phase += frameMillis.toFloat() / durationMillis.coerceAtLeast(frameMillis)
+                if (phase >= 1f) phase -= 1f
+            }
         }
     }
     return phase
@@ -366,8 +383,7 @@ fun PoiPaperStudio(prefs:Prefs,onApplyWallpaper:()->Unit,onStopWallpaper:()->Uni
     val haptic=LocalHapticFeedback.current
     var used by rememberSaveable { mutableStateOf((prefs.sp.getBoolean("isAltushkaUsed",false) || prefs.sp.getBoolean("isAltushkaButtonUsed",false))) }
     var launching by rememberSaveable { mutableStateOf(false) }
-    val pulse=rememberInfiniteTransition(label="profile-action-pulse")
-    val glow by pulse.animateFloat(.25f,.72f,infiniteRepeatable(tween(1100),RepeatMode.Reverse),label="profile-action-glow")
+    val glow = .485f + .235f * sin(rememberStudioMotion(2200L) * 2f * PI.toFloat())
     StudioCard {
         Text("Профиль PoiPaper",color=StudioText,fontSize=18.sp,fontWeight=FontWeight.Bold)
         Text("Параметры профиля и одноразовое внешнее действие",color=StudioMuted,fontSize=11.sp)
