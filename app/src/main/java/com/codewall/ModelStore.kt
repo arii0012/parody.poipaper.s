@@ -14,6 +14,11 @@ import java.io.FileOutputStream
 /** Свои 3D-модели: компактный файл .pm3 (уже оптимизированная сетка). Встроенные модели: id «m:0..3». */
 object ModelStore {
     private const val MAGIC = 0x504D3301
+    // Stored imports are already simplified to 6,000 triangles. Keep generous bounds
+    // for older files, but reject malformed files before allocating large arrays.
+    private const val MAX_STORED_VERTICES = 100_000
+    private const val MAX_STORED_TRIANGLES = 100_000
+    private const val MAX_STORED_BYTES = 3L * 1024L * 1024L
     private fun dir(ctx: Context): File { val d = File(ctx.filesDir, "models"); d.mkdirs(); return d }
 
     fun save(ctx: Context, name: String, m: Mesh): String {
@@ -29,15 +34,19 @@ object ModelStore {
     }
 
     private fun read(f: File, withMesh: Boolean): Pair<String, Mesh?>? = try {
+        if (!f.isFile || f.length() !in 10L..MAX_STORED_BYTES) return null
         DataInputStream(BufferedInputStream(FileInputStream(f))).use { i ->
             if (i.readInt() != MAGIC) return@use null
-            val name = i.readUTF()
+            val name = i.readUTF().take(24)
             if (!withMesh) return@use Pair(name, null)
             val vc = i.readInt()
-            if (vc < 3 || vc > 400000) return@use null
+            if (vc !in 3..MAX_STORED_VERTICES) return@use null
+            if (i.available().toLong() < vc.toLong() * 12L + 4L) return@use null
             val v = FloatArray(vc * 3) { i.readFloat() }
+            if (v.any { !it.isFinite() }) return@use null
             val tc = i.readInt()
-            if (tc < 1 || tc > 400000) return@use null
+            if (tc !in 1..MAX_STORED_TRIANGLES) return@use null
+            if (i.available().toLong() != tc.toLong() * 12L) return@use null
             val t = IntArray(tc * 3) { i.readInt() }
             for (x in t) if (x < 0 || x >= vc) return@use null
             Pair(name, Mesh(v, t))
@@ -72,8 +81,12 @@ object ModelStore {
                             }
                         }
                     }
-                    val model = read(target, true) ?: throw IllegalArgumentException("Invalid PM3 model")
-                    val mesh = model.second ?: throw IllegalArgumentException("Empty PM3 model")
+                    val model = read(target, true) ?: throw IllegalArgumentException("Invalid or oversized PM3 model")
+                    var mesh = model.second ?: throw IllegalArgumentException("Empty PM3 model")
+                    // Normalize and clean imported PM3 data just like OBJ/STL/GLB.
+                    // PM3 files from older versions may contain excessive geometry.
+                    mesh = mesh.cleaned()
+                    if (mesh.triCount > ModelLoader.STORE_TRIS) mesh = mesh.decimated(ModelLoader.STORE_TRIS)
                     val id = save(ctx, model.first, mesh)
                     target.delete()
                     Pair(id, model.first)
