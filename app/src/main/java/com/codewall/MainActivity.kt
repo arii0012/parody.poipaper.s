@@ -1,5 +1,5 @@
 package com.codewall
-import android.app.Activity
+import androidx.activity.ComponentActivity
 import android.app.AlertDialog
 import android.app.DatePickerDialog
 import android.app.WallpaperManager
@@ -20,7 +20,7 @@ import android.widget.*
 import java.io.ByteArrayOutputStream
 import java.time.LocalDate
 
-class MainActivity : Activity() {
+class MainActivity : ComponentActivity() {
     private lateinit var p: Prefs
     private val r: Renderer by lazy(LazyThreadSafetyMode.NONE) { Renderer(this, p) }
     private lateinit var ui: Ui
