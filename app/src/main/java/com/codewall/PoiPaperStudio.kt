@@ -58,6 +58,8 @@ private data class StudioNav(val title:String,val icon:String,val badge:String="
 fun PoiPaperStudio(prefs:Prefs,onApplyWallpaper:()->Unit,onStopWallpaper:()->Unit,onOpenEditor:()->Unit,onOpenBrush:()->Unit,onOpenLayout:()->Unit) {
     val nav=remember { listOf(StudioNav("Главная","⌂"),StudioNav("Персонажи","✧"),StudioNav("Фигуры","◇"),StudioNav("Фото и стиль","▧"),StudioNav("Ещё","•••")) }
     var page by rememberSaveable { mutableIntStateOf(0) }
+    // Keep navigation targets within the known route table after process/state restoration.
+    val safePage = page.coerceIn(0, 12)
     var expanded by rememberSaveable { mutableStateOf(false) }
     var query by rememberSaveable { mutableStateOf("") }
     var pro by rememberSaveable { mutableStateOf(prefs.sp.getBoolean("studio_pro",false)) }
@@ -70,10 +72,10 @@ fun PoiPaperStudio(prefs:Prefs,onApplyWallpaper:()->Unit,onStopWallpaper:()->Uni
     var preset by rememberSaveable { mutableIntStateOf(0) }
     val context=LocalContext.current
     val lifecycleOwner=LocalLifecycleOwner.current
-    var running by rememberSaveable { mutableStateOf(WallpaperManager.getInstance(context).wallpaperInfo?.packageName == context.packageName) }
+    var running by rememberSaveable { mutableStateOf(runCatching { WallpaperManager.getInstance(context).wallpaperInfo?.packageName == context.packageName }.getOrDefault(false)) }
     var applying by rememberSaveable { mutableStateOf(false) }
     DisposableEffect(lifecycleOwner,context) {
-        val observer=LifecycleEventObserver { _,event -> if(event==Lifecycle.Event.ON_RESUME) { running=WallpaperManager.getInstance(context).wallpaperInfo?.packageName==context.packageName; applying=false } }
+        val observer=LifecycleEventObserver { _,event -> if(event==Lifecycle.Event.ON_RESUME) { running=runCatching { WallpaperManager.getInstance(context).wallpaperInfo?.packageName==context.packageName }.getOrDefault(false); applying=false } }
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
@@ -101,7 +103,7 @@ fun PoiPaperStudio(prefs:Prefs,onApplyWallpaper:()->Unit,onStopWallpaper:()->Uni
             Spacer(Modifier.height(18.dp))
             Row(verticalAlignment=Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text(when(page){0->"Главная";1->"Персонажи";2->"Фигуры";3->"Фото и стиль";4,11,12->"Ещё";5->"Парные обои";6->"3D-предпросмотр";7->"Настройки";8->"Виджеты";9->"Профиль";10->"ASCII & Topology";else->"PoiPaper"},color=StudioText,fontSize=24.sp,fontWeight=FontWeight.Bold)
+                    Text(when(safePage){0->"Главная";1->"Персонажи";2->"Фигуры";3->"Фото и стиль";4,11,12->"Ещё";5->"Парные обои";6->"3D-предпросмотр";7->"Настройки";8->"Виджеты";9->"Профиль";10->"ASCII & Topology";else->"PoiCopy"},color=StudioText,fontSize=24.sp,fontWeight=FontWeight.Bold)
                     Text("PoiCopy · Ultimate Studio",color=StudioMuted,fontSize=12.sp)
                 }
                 Button(onClick={haptic.performHapticFeedback(HapticFeedbackType.LongPress);if(running){applying=false;onStopWallpaper()}else{applying=true;onApplyWallpaper()}},enabled=!applying,shape=RoundedCornerShape(15.dp),colors=ButtonDefaults.buttonColors(containerColor=color.copy(.24f))) {
@@ -112,7 +114,8 @@ fun PoiPaperStudio(prefs:Prefs,onApplyWallpaper:()->Unit,onStopWallpaper:()->Uni
             Spacer(Modifier.height(14.dp))
             Row(Modifier.fillMaxWidth().weight(1f),horizontalArrangement=Arrangement.spacedBy(12.dp)) {
                 Column(Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState())) {
-                    when(page) {
+                    key(safePage) {
+                    when(safePage) {
                         0 -> StudioScene(prefs,color,Color(previousColor),hue,sat,light,channel,{previousColor=prefs.colorInt;hue=it;preset=-1;haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)},{previousColor=prefs.colorInt;sat=it;preset=-1},{previousColor=prefs.colorInt;light=it;preset=-1},{channel=it},pro,{pro=it;prefs.sp.edit().putBoolean("studio_pro",it).apply()},{val restore=previousColor;previousColor=prefs.colorInt;val hsv=FloatArray(3);AndroidColor.colorToHSV(restore,hsv);hue=hsv[0];sat=hsv[1];light=hsv[2]},onApplyWallpaper,onOpenBrush)
                         1 -> StudioCharacterLibrary(prefs)
                         2 -> StudioShapeLibrary(prefs)
@@ -127,7 +130,8 @@ fun PoiPaperStudio(prefs:Prefs,onApplyWallpaper:()->Unit,onStopWallpaper:()->Uni
                         11 -> StudioMore { destination -> page=destination; query="" }
                         12 -> StudioDiagnostics()
                     }
-                    if(page==0 && compact) {
+                    }
+                    if(safePage==0 && compact) {
                         Spacer(Modifier.height(12.dp))
                         Column(verticalArrangement=Arrangement.spacedBy(8.dp)) {
                             Text("ПРЕСЕТЫ",color=StudioMuted,fontSize=10.sp,fontWeight=FontWeight.Bold)
@@ -135,14 +139,14 @@ fun PoiPaperStudio(prefs:Prefs,onApplyWallpaper:()->Unit,onStopWallpaper:()->Uni
                         }
                     }
                 }
-                if(page==0 && !compact) Column(Modifier.width(140.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
+                if(safePage==0 && !compact) Column(Modifier.width(140.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
                     Text("ПРЕСЕТЫ",color=StudioMuted,fontSize=10.sp,fontWeight=FontWeight.Bold)
                     listOf("Aurora","Neon Pulse","Deep Space","Liquid Glass","Mono Bloom").forEachIndexed { i,name -> StudioPreset(name,preset==i,color){previousColor=prefs.colorInt;preset=i;hue=listOf(145f,280f,215f,185f,0f)[i];sat=if(i==4)0f else .8f;light=1f} }
                 }
             }
         }
         val alignment=when(dock){"Справа"->Alignment.CenterEnd;"Снизу"->Alignment.BottomCenter;else->Alignment.CenterStart}
-        StudioDock(nav,if(page in 5..12)4 else page,expanded,if(dock=="Снизу")(maxWidth-16.dp).coerceAtMost(320.dp) else dockWidth,blur,alpha,radius,iconSize,alignment,{expanded=!expanded;haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)},{page=if(it==4)11 else it;expanded=false;query=""})
+        StudioDock(nav,if(safePage in 5..12)4 else safePage,expanded,if(dock=="Снизу")(maxWidth-16.dp).coerceAtMost(320.dp) else dockWidth,blur,alpha,radius,iconSize,alignment,{expanded=!expanded;haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)},{page=if(it==4)11 else it;expanded=false;query=""})
     }
     }
 }
