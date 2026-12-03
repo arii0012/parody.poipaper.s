@@ -119,9 +119,19 @@ class PoiPaperTextWidget : PoiPaperBaseWidget() { override val kind = "text" }
 class PoiPaperWallpaperWidget : PoiPaperBaseWidget() { override val kind = "wallpaper" }
 
 class PoiPaperWidgetActionReceiver : android.content.BroadcastReceiver() {
+    private fun dispatchMediaKey(context: Context, keyCode: Int) {
+        val audio = context.getSystemService(Context.AUDIO_SERVICE) as android.media.AudioManager
+        val downTime = android.os.SystemClock.uptimeMillis()
+        audio.dispatchMediaKeyEvent(android.view.KeyEvent(downTime, downTime, android.view.KeyEvent.ACTION_DOWN, keyCode, 0))
+        audio.dispatchMediaKeyEvent(android.view.KeyEvent(downTime, android.os.SystemClock.uptimeMillis(), android.view.KeyEvent.ACTION_UP, keyCode, 0))
+    }
+
     override fun onReceive(context: Context, intent: Intent) {
         val id = intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID)
         when (intent.action) {
+            PoiWidgetRenderer.ACTION_PREVIOUS -> dispatchMediaKey(context, android.view.KeyEvent.KEYCODE_MEDIA_PREVIOUS)
+            PoiWidgetRenderer.ACTION_PLAY -> dispatchMediaKey(context, android.view.KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE)
+            PoiWidgetRenderer.ACTION_NEXT -> dispatchMediaKey(context, android.view.KeyEvent.KEYCODE_MEDIA_NEXT)
             PoiWidgetRenderer.ACTION_WALLPAPER_NEXT -> {
                 val p = Prefs(context)
                 p.scene = (p.scene + 1) % Formats.SCENES.size
