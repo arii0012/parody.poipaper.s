@@ -117,6 +117,7 @@ class Renderer(private val ctx: Context, private val prefs: Prefs) {
     }
 
     fun release() {
+        onReady = null
         asciiVideo.release()
         imgExec.shutdown()
     }
