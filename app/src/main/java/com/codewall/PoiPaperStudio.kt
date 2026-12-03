@@ -102,7 +102,7 @@ fun PoiPaperStudio(prefs:Prefs,onApplyWallpaper:()->Unit,onStopWallpaper:()->Uni
             Row(verticalAlignment=Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text(when(page){0->"Главная";1->"Персонажи";2->"Фигуры";3->"Фото и стиль";4,11,12->"Ещё";5->"Парные обои";6->"3D-предпросмотр";7->"Настройки";8->"Виджеты";9->"Профиль";10->"ASCII & Topology";else->"PoiPaper"},color=StudioText,fontSize=24.sp,fontWeight=FontWeight.Bold)
-                    Text("PoiPaper 5.0 · Ultimate Studio",color=StudioMuted,fontSize=12.sp)
+                    Text("PoiCopy · Ultimate Studio",color=StudioMuted,fontSize=12.sp)
                 }
                 Button(onClick={haptic.performHapticFeedback(HapticFeedbackType.LongPress);if(running){applying=false;onStopWallpaper()}else{applying=true;onApplyWallpaper()}},enabled=!applying,shape=RoundedCornerShape(15.dp),colors=ButtonDefaults.buttonColors(containerColor=color.copy(.24f))) {
                     if(applying) CircularProgressIndicator(Modifier.size(16.dp),color=StudioText,strokeWidth=2.dp)
@@ -179,7 +179,7 @@ fun PoiPaperStudio(prefs:Prefs,onApplyWallpaper:()->Unit,onStopWallpaper:()->Uni
                     Box(Modifier.size(42.dp).clip(CircleShape).background(Color.White.copy(.1f)).clickable(onClick=onToggle),contentAlignment=Alignment.Center) {
                         Text(if(expanded)"‹" else "☰",color=StudioText,fontSize=iconSize.sp)
                     }
-                    if(expanded){Spacer(Modifier.width(8.dp));Text("POIPAPER STUDIO",color=StudioText,fontSize=10.sp,fontWeight=FontWeight.Bold)}
+                    if(expanded){Spacer(Modifier.width(8.dp));Text("POICOPY STUDIO",color=StudioText,fontSize=10.sp,fontWeight=FontWeight.Bold)}
                 }
                 if(horizontal) Row(Modifier.horizontalScroll(rememberScrollState())) {
                     items.forEachIndexed{i,item->StudioDockItem(item,i==selected,true,iconSize,horizontal=true){onSelect(i)}}
@@ -203,7 +203,7 @@ fun PoiPaperStudio(prefs:Prefs,onApplyWallpaper:()->Unit,onStopWallpaper:()->Uni
     val phase by t.animateFloat(0f,1f,infiniteRepeatable(tween(1300),RepeatMode.Restart),label="electric-phase")
     Canvas(modifier){drawIntoCanvas{c->
         val p=android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply{textSize=31.dp.toPx();typeface=android.graphics.Typeface.create("sans-serif-black",1);this.color=AndroidColor.WHITE;setShadowLayer(13.dp.toPx(),0f,0f,color.copy(alpha=.9f).toArgb())}
-        c.nativeCanvas.drawText("PoiPaper",2.dp.toPx(),size.height*.72f,p)
+        c.nativeCanvas.drawText("PoiCopy",2.dp.toPx(),size.height*.72f,p)
         val bolt=android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply{this.color=color.copy(alpha=.9f).toArgb();strokeWidth=1.5.dp.toPx();style=android.graphics.Paint.Style.STROKE;setShadowLayer(6.dp.toPx(),0f,0f,this.color)}
         val path=android.graphics.Path()
         repeat(6){i->val x=(size.width*((i*.17f+phase*.8f)%1f)).coerceIn(2f,size.width-2f);path.moveTo(x,4.dp.toPx());path.lineTo(x+3.dp.toPx(),13.dp.toPx());path.lineTo(x-2.dp.toPx(),18.dp.toPx());path.lineTo(x+5.dp.toPx(),26.dp.toPx())}
@@ -790,6 +790,27 @@ fun PoiPaperStudio(prefs:Prefs,onApplyWallpaper:()->Unit,onStopWallpaper:()->Uni
         BasicTextField(value,onChange,modifier=Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color.White.copy(.06f)).border(1.dp,StudioLine,RoundedCornerShape(12.dp)).padding(11.dp),singleLine=!multiline,maxLines=if(multiline)5 else 1,textStyle=androidx.compose.ui.text.TextStyle(color=StudioText,fontSize=12.sp,lineHeight=17.sp),decorationBox={inner->if(value.isEmpty())Text("Введите текст…",color=StudioMuted,fontSize=12.sp);inner()})
     }
 }
+@Composable private fun StudioCharacterAvatar(entry: PoiCharacter, modifier: Modifier = Modifier, compact: Boolean) {
+    val hue = entry.hue.takeIf { it.isFinite() }?.let { ((it % 360f) + 360f) % 360f } ?: 220f
+    val accent = Color.hsv(hue, .72f, .98f)
+    Box(modifier.clip(RoundedCornerShape(if(compact) 9.dp else 18.dp))
+        .background(Brush.linearGradient(listOf(Color(0xFF10172C), Color(0xFF241044), Color(0xFF0A2034)))),
+        contentAlignment = Alignment.Center) {
+        Box(Modifier.align(Alignment.TopEnd).offset(x=18.dp,y=(-18).dp).size(if(compact)58.dp else 130.dp)
+            .background(Brush.radialGradient(listOf(accent.copy(alpha=.35f),Color.Transparent)),CircleShape))
+        Column(horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center) {
+            Box(Modifier.size(if(compact)34.dp else 76.dp).background(Brush.linearGradient(listOf(accent,Color(0xFF6D4AFF))),CircleShape),
+                contentAlignment=Alignment.Center) {
+                Text(entry.name.take(1).uppercase(),color=Color.White,fontSize=if(compact)15.sp else 31.sp,fontWeight=FontWeight.Black)
+            }
+            if(!compact) {
+                Spacer(Modifier.height(9.dp))
+                Text(entry.name,color=StudioText,fontSize=14.sp,fontWeight=FontWeight.Bold,maxLines=1,overflow=TextOverflow.Ellipsis)
+                Text(entry.universe,color=StudioMuted,fontSize=10.sp,maxLines=1)
+            }
+        }
+    }
+}
 @Composable private fun StudioCharacterLibrary(prefs:Prefs) {
     val context=LocalContext.current
     LaunchedEffect(Unit) { CrashLog.add(context,"Открыт раздел «Персонажи»",null) }
@@ -805,12 +826,7 @@ fun PoiPaperStudio(prefs:Prefs,onApplyWallpaper:()->Unit,onStopWallpaper:()->Uni
     StudioCard {
         Text("Character Universe",color=StudioText,fontSize=17.sp,fontWeight=FontWeight.Bold)
         Text("${CharacterCatalog.all.size} героев · ${CharacterCatalog.universes.size} вселенных · оригинальные стилизованные аватары",color=StudioMuted,fontSize=10.sp)
-        Canvas(Modifier.fillMaxWidth().height(178.dp).clip(RoundedCornerShape(18.dp))) {
-            drawIntoCanvas {
-                try { CharacterArt.draw(it.nativeCanvas,size.width,size.height,0f,selectedEntry.id,prefs.colorInt,hairStyle,aura,hueShift) }
-                catch (error:Throwable) { CrashLog.add(context,"Рендер предпросмотра персонажа",error) }
-            }
-        }
+        StudioCharacterAvatar(selectedEntry, Modifier.fillMaxWidth().height(178.dp), compact = false)
         Text(selectedEntry.name,color=StudioText,fontSize=16.sp,fontWeight=FontWeight.Bold)
         Text(selectedEntry.universe,color=StudioMuted,fontSize=10.sp)
         Text("CUSTOM CHARACTER STUDIO",color=StudioMuted,fontSize=10.sp,fontWeight=FontWeight.Bold)
@@ -842,7 +858,7 @@ fun PoiPaperStudio(prefs:Prefs,onApplyWallpaper:()->Unit,onStopWallpaper:()->Uni
             visibleEntries.chunked(3).forEach { row ->
                 Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(7.dp)) {
                     row.forEach { entry ->
-                        StudioCharacterTile(entry,selected==entry.id,Modifier.weight(1f)){selected=entry.id;CrashLog.add(context,"Выбран персонаж: ${entry.id}",null)}
+                        StudioCharacterTile(entry,selected==entry.id,Modifier.weight(1f)){selected=entry.id;Unit}
                     }
                     repeat(3-row.size){Spacer(Modifier.weight(1f))}
                 }
@@ -856,14 +872,8 @@ fun PoiPaperStudio(prefs:Prefs,onApplyWallpaper:()->Unit,onStopWallpaper:()->Uni
     }
 }
 @Composable private fun StudioCharacterTile(entry:PoiCharacter,selected:Boolean,modifier:Modifier=Modifier,onClick:()->Unit) {
-    val context=LocalContext.current
     Column(modifier.clip(RoundedCornerShape(13.dp)).background(if(selected)StudioAccent.copy(.15f) else StudioPanel).border(1.dp,if(selected)StudioAccent else StudioLine,RoundedCornerShape(13.dp)).clickable(onClick=onClick).padding(6.dp),horizontalAlignment=Alignment.CenterHorizontally) {
-        Canvas(Modifier.fillMaxWidth().height(74.dp).clip(RoundedCornerShape(9.dp))) {
-            drawIntoCanvas {
-                try { CharacterArt.draw(it.nativeCanvas,size.width,size.height,0f,entry.id,AndroidColor.HSVToColor(floatArrayOf(entry.hue,.7f,.95f))) }
-                catch (error:Throwable) { CrashLog.add(context,"Рендер карточки персонажа ${entry.id}",error) }
-            }
-        }
+        StudioCharacterAvatar(entry, Modifier.fillMaxWidth().height(74.dp), compact = true)
         Text(entry.name,color=StudioText,fontSize=9.sp,maxLines=1)
         Text(entry.universe,color=StudioMuted,fontSize=8.sp,maxLines=1)
     }
