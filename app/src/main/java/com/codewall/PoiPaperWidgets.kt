@@ -35,8 +35,9 @@ private object PoiWidgetRenderer {
                 else -> "Wallpaper Studio"
             }
             val settings = WidgetSettingsStore.read(context, id, defaults)
-            val views = RemoteViews(context.packageName, R.layout.widget_poi_paper)
-            views.setTextViewText(R.id.widget_title, titleFor(context, kind, settings.title))
+            val layout = if (kind == "clock") R.layout.widget_poi_paper_clock else R.layout.widget_poi_paper
+            val views = RemoteViews(context.packageName, layout)
+            if (kind != "clock") views.setTextViewText(R.id.widget_title, titleFor(context, kind, settings.title))
             views.setTextViewText(R.id.widget_subtitle, subtitleFor(context, kind, settings.subtitle, settings.showDate))
             views.setTextColor(R.id.widget_title, settings.foreground)
             views.setTextColor(R.id.widget_subtitle, settings.accent)
