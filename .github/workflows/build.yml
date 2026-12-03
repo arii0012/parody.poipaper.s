@@ -1,4 +1,4 @@
-name: Build PoiPaper APKs
+name: Build PoiCopy APKs
 
 on:
   push:
@@ -43,7 +43,7 @@ jobs:
           gradle-version: "8.9"
 
       - name: Mark source revision
-        run: 'echo "PoiPaper source revision: $GITHUB_SHA"'
+        run: 'echo "PoiCopy source revision: $GITHUB_SHA"'
 
       - name: Verify model import source
         run: |
@@ -51,36 +51,36 @@ jobs:
           grep -q 'object ObjImporter' app/src/main/java/com/codewall/ObjImporter.kt
 
       - name: Run geometry tests and build Debug and Release
-        run: gradle --no-daemon clean testDebugUnitTest assembleDebug assembleRelease copyDebugPoiPaperApk copyReleasePoiPaperApk
+        run: gradle --no-daemon clean testDebugUnitTest assembleDebug assembleRelease copyDebugPoiCopyApk copyReleasePoiCopyApk
 
       - name: Validate and prepare APK artifacts
         shell: bash
         run: |
           set -euo pipefail
           mkdir -p dist/debug dist/release
-          DEBUG_APK="app/build/outputs/poipaper/debug/poipaper.apk"
-          RELEASE_APK="app/build/outputs/poipaper/release/poipaper.apk"
+          DEBUG_APK="app/build/outputs/poicopy/debug/poicopy.apk"
+          RELEASE_APK="app/build/outputs/poicopy/release/poicopy.apk"
           test -n "$DEBUG_APK"
           test -n "$RELEASE_APK"
           test -s "$DEBUG_APK"
           test -s "$RELEASE_APK"
-          cp "$DEBUG_APK" dist/debug/poipaper.apk
-          cp "$RELEASE_APK" dist/release/poipaper.apk
-          sha256sum dist/debug/poipaper.apk dist/release/poipaper.apk
-          ls -lh dist/debug/poipaper.apk dist/release/poipaper.apk
+          cp "$DEBUG_APK" dist/debug/poicopy.apk
+          cp "$RELEASE_APK" dist/release/poicopy.apk
+          sha256sum dist/debug/poicopy.apk dist/release/poicopy.apk
+          ls -lh dist/debug/poicopy.apk dist/release/poicopy.apk
 
       - name: Upload Debug APK
         uses: actions/upload-artifact@v4
         with:
-          name: poipaper-debug
-          path: dist/debug/poipaper.apk
+          name: poicopy-debug
+          path: dist/debug/poicopy.apk
           if-no-files-found: error
           retention-days: 30
 
       - name: Upload Release APK
         uses: actions/upload-artifact@v4
         with:
-          name: poipaper-release
-          path: dist/release/poipaper.apk
+          name: poicopy-release
+          path: dist/release/poicopy.apk
           if-no-files-found: error
           retention-days: 30
