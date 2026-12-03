@@ -61,7 +61,7 @@ class MainActivity : ComponentActivity() {
         rootFrame.addView(backdrop, FrameLayout.LayoutParams(-1, -1))
         val studio = androidx.compose.ui.platform.ComposeView(this)
         studio.setContent {
-            PoiPaperStudio(
+            PoiCopyStudio(
                 prefs = p,
                 onApplyWallpaper = { applyWallpaper() },
                 onStopWallpaper = { restorePrevious() },
@@ -154,7 +154,7 @@ class MainActivity : ComponentActivity() {
         i.putExtra(WallpaperManager.EXTRA_LIVE_WALLPAPER_COMPONENT, ComponentName(this, CodeWallpaperService::class.java))
         try { startActivity(i) } catch (e: Exception) {
             try { startActivity(Intent(WallpaperManager.ACTION_LIVE_WALLPAPER_CHOOSER)) }
-            catch (e2: Exception) { ui.toast("Открой: Настройки → Обои → Живые обои → PoiPaper") }
+            catch (e2: Exception) { ui.toast("Открой: Настройки → Обои → Живые обои → PoiCopy") }
         }
     }
 
@@ -198,7 +198,7 @@ class MainActivity : ComponentActivity() {
     private fun applySkin(i: Int) { p.skin = i; p.accentCustom = 0; recreate() }
 
     private fun showLog() {
-        val head = "PoiPaper · Android " + Build.VERSION.RELEASE + " (API " + Build.VERSION.SDK_INT + ") · " + Build.MODEL
+        val head = "PoiCopy · Android " + Build.VERSION.RELEASE + " (API " + Build.VERSION.SDK_INT + ") · " + Build.MODEL
         val log = CrashLog.read(this).ifEmpty { "Ошибок нет." }
         val tv = TextView(this)
         tv.text = head + "\n\n" + log
@@ -209,7 +209,7 @@ class MainActivity : ComponentActivity() {
         AlertDialog.Builder(this).setTitle("Журнал ошибок").setView(sv)
             .setPositiveButton("КОПИРОВАТЬ") { _, _ ->
                 val cm = getSystemService(CLIPBOARD_SERVICE) as ClipboardManager
-                cm.setPrimaryClip(ClipData.newPlainText("PoiPaper log", tv.text))
+                cm.setPrimaryClip(ClipData.newPlainText("PoiCopy log", tv.text))
                 ui.toast("Скопировано")
             }
             .setNegativeButton("ОЧИСТИТЬ") { _, _ -> CrashLog.clear(this); ui.toast("Журнал очищен") }
