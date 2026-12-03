@@ -648,14 +648,14 @@ fun PoiPaperStudio(prefs:Prefs,onApplyWallpaper:()->Unit,onStopWallpaper:()->Uni
     val context=LocalContext.current
     var log by remember { mutableStateOf(CrashLog.read(context)) }
     StudioCard {
-        Text("ДИАГНОСТИКА POIPAPER",color=StudioAccent,fontSize=10.sp,fontWeight=FontWeight.Bold)
+        Text("ДИАГНОСТИКА POICOPY",color=StudioAccent,fontSize=10.sp,fontWeight=FontWeight.Bold)
         Text("Журнал ошибок",color=StudioText,fontSize=19.sp,fontWeight=FontWeight.Bold)
         Text("Если приложение снова закроется, открой этот раздел после перезапуска и скопируй журнал. Он поможет найти точную причину.",color=StudioMuted,fontSize=11.sp,lineHeight=16.sp)
         Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
             OutlinedButton(onClick={log=CrashLog.read(context)}) { Text("Обновить",color=StudioText,fontSize=10.sp) }
             OutlinedButton(onClick={
                 val clip=context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
-                clip.setPrimaryClip(android.content.ClipData.newPlainText("PoiPaper crash log",log.ifBlank { "Журнал пуст" }))
+                clip.setPrimaryClip(android.content.ClipData.newPlainText("PoiCopy crash log",log.ifBlank { "Журнал пуст" }))
                 android.widget.Toast.makeText(context,"Журнал скопирован",android.widget.Toast.LENGTH_SHORT).show()
             }) { Text("Копировать",color=StudioText,fontSize=10.sp) }
             TextButton(onClick={CrashLog.clear(context);log=""}) { Text("Очистить",color=StudioMuted,fontSize=10.sp) }
