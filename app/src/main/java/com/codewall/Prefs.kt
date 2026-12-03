@@ -89,6 +89,10 @@ class Prefs(ctx: Context, name: String = "cfg") {
     var asciiBg: Float get() = sf("asciiBg", 0.08f); set(v) = pf("asciiBg", v)
     var asciiImg: String get() = ss("asciiImg", ""); set(v) = ps("asciiImg", v)
     var asciiVideo: String get() = ss("asciiVideo", ""); set(v) = ps("asciiVideo", v)
+    var asciiVideoSpeed: Float get() = sf("asciiVideoSpeed", 0.43f); set(v) = pf("asciiVideoSpeed", v.coerceIn(0f, 1f))
+    var asciiVideoStart: Float get() = sf("asciiVideoStart", 0f); set(v) = pf("asciiVideoStart", v.coerceIn(0f, 0.95f))
+    var asciiVideoEnd: Float get() = sf("asciiVideoEnd", 1f); set(v) = pf("asciiVideoEnd", v.coerceIn(0.05f, 1f))
+    var asciiVideoPingPong: Boolean get() = sb("asciiVideoPingPong", false); set(v) = pb("asciiVideoPingPong", v)
     var asciiAnim: Int get() = si("asciiAnim", 3); set(v) = pi("asciiAnim", v)
     // обучение и подсказки
     var tutSeen: Boolean get() = sb("tutSeen", false); set(v) = pb("tutSeen", v)
