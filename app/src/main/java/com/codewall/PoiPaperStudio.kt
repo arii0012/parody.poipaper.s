@@ -791,6 +791,7 @@ fun PoiPaperStudio(prefs:Prefs,onApplyWallpaper:()->Unit,onStopWallpaper:()->Uni
     }
 }
 @Composable private fun StudioCharacterLibrary(prefs:Prefs) {
+    val context=LocalContext.current
     var universe by rememberSaveable { mutableStateOf("Все") }
     var selected by rememberSaveable { mutableStateOf(prefs.selectedCharacter) }
     var hairStyle by rememberSaveable { mutableIntStateOf(prefs.characterHair.coerceIn(0,3)) }
@@ -799,13 +800,15 @@ fun PoiPaperStudio(prefs:Prefs,onApplyWallpaper:()->Unit,onStopWallpaper:()->Uni
     var query by rememberSaveable { mutableStateOf("") }
     val entries=CharacterCatalog.all.filter { (universe=="Все" || it.universe==universe) && (query.isBlank() || it.name.contains(query,true) || it.universe.contains(query,true)) }
     val selectedEntry=CharacterCatalog.find(selected) ?: CharacterCatalog.all.first()
-    val previewMotion=rememberInfiniteTransition(label="character-preview")
-    val previewTime by previewMotion.animateFloat(0f,12f,infiniteRepeatable(tween(12000),RepeatMode.Restart),label="character-preview-time")
+    // Static preview avoids continuous Canvas allocations on low-memory devices.
     StudioCard {
         Text("Character Universe",color=StudioText,fontSize=17.sp,fontWeight=FontWeight.Bold)
         Text("${CharacterCatalog.all.size} героев · ${CharacterCatalog.universes.size} вселенных · оригинальные стилизованные аватары",color=StudioMuted,fontSize=10.sp)
         Canvas(Modifier.fillMaxWidth().height(178.dp).clip(RoundedCornerShape(18.dp))) {
-            drawIntoCanvas { CharacterArt.draw(it.nativeCanvas,size.width,size.height,previewTime,selectedEntry.id,prefs.colorInt,hairStyle,aura,hueShift) }
+            drawIntoCanvas {
+                try { CharacterArt.draw(it.nativeCanvas,size.width,size.height,0f,selectedEntry.id,prefs.colorInt,hairStyle,aura,hueShift) }
+                catch (error:Throwable) { CrashLog.add(context,"Рендер предпросмотра персонажа",error) }
+            }
         }
         Text(selectedEntry.name,color=StudioText,fontSize=16.sp,fontWeight=FontWeight.Bold)
         Text(selectedEntry.universe,color=StudioMuted,fontSize=10.sp)
@@ -831,11 +834,11 @@ fun PoiPaperStudio(prefs:Prefs,onApplyWallpaper:()->Unit,onStopWallpaper:()->Uni
             CharacterCatalog.universes.forEach { name -> FilterChip(universe==name,{universe=name},{Text(name,fontSize=10.sp)}) }
         }
         Text("КАТАЛОГ · ${entries.size}",color=StudioMuted,fontSize=10.sp,fontWeight=FontWeight.Bold)
-        val rows=entries.chunked(3)
-        var visibleRows by rememberSaveable { mutableIntStateOf(9) }
-        LaunchedEffect(universe,query) { visibleRows=9 }
+        var visibleCount by rememberSaveable { mutableIntStateOf(6) }
+        LaunchedEffect(universe,query) { visibleCount=6 }
+        val visibleEntries=entries.take(visibleCount)
         Column(Modifier.fillMaxWidth(),verticalArrangement=Arrangement.spacedBy(7.dp)) {
-            rows.take(visibleRows).forEach { row ->
+            visibleEntries.chunked(3).forEach { row ->
                 Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(7.dp)) {
                     row.forEach { entry ->
                         StudioCharacterTile(entry,selected==entry.id,Modifier.weight(1f)){selected=entry.id}
@@ -843,18 +846,22 @@ fun PoiPaperStudio(prefs:Prefs,onApplyWallpaper:()->Unit,onStopWallpaper:()->Uni
                     repeat(3-row.size){Spacer(Modifier.weight(1f))}
                 }
             }
-            if(rows.size>visibleRows) {
-                OutlinedButton(onClick={visibleRows=(visibleRows+9).coerceAtMost(rows.size)},modifier=Modifier.fillMaxWidth()) {
-                    Text("Показать ещё персонажей",color=StudioText,fontSize=11.sp)
+            if(entries.size>visibleCount) {
+                OutlinedButton(onClick={visibleCount=(visibleCount+6).coerceAtMost(entries.size)},modifier=Modifier.fillMaxWidth()) {
+                    Text("Показать ещё персонажей · ${entries.size-visibleCount}",color=StudioText,fontSize=11.sp)
                 }
             }
         }
     }
 }
 @Composable private fun StudioCharacterTile(entry:PoiCharacter,selected:Boolean,modifier:Modifier=Modifier,onClick:()->Unit) {
+    val context=LocalContext.current
     Column(modifier.clip(RoundedCornerShape(13.dp)).background(if(selected)StudioAccent.copy(.15f) else StudioPanel).border(1.dp,if(selected)StudioAccent else StudioLine,RoundedCornerShape(13.dp)).clickable(onClick=onClick).padding(6.dp),horizontalAlignment=Alignment.CenterHorizontally) {
         Canvas(Modifier.fillMaxWidth().height(74.dp).clip(RoundedCornerShape(9.dp))) {
-            drawIntoCanvas { CharacterArt.draw(it.nativeCanvas,size.width,size.height,0f,entry.id,AndroidColor.HSVToColor(floatArrayOf(entry.hue,.7f,.95f))) }
+            drawIntoCanvas {
+                try { CharacterArt.draw(it.nativeCanvas,size.width,size.height,0f,entry.id,AndroidColor.HSVToColor(floatArrayOf(entry.hue,.7f,.95f))) }
+                catch (error:Throwable) { CrashLog.add(context,"Рендер карточки персонажа ${entry.id}",error) }
+            }
         }
         Text(entry.name,color=StudioText,fontSize=9.sp,maxLines=1)
         Text(entry.universe,color=StudioMuted,fontSize=8.sp,maxLines=1)
