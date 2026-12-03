@@ -816,7 +816,7 @@ class Renderer(private val ctx: Context, private val prefs: Prefs) {
     private val asciiPhotoPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
     @Volatile private var asciiPhotoBitmap: Bitmap? = null
     @Volatile private var asciiPhotoName = ""
-    @Volatile private var asciiPhotoLoading = false
+    @Volatile private var asciiPhotoLoadingName = ""
 
     /** Загружает пользовательское фото вне потока отрисовки; кадр не блокирует wallpaper engine. */
     private fun asciiPhoto(): Bitmap? {
@@ -824,17 +824,16 @@ class Renderer(private val ctx: Context, private val prefs: Prefs) {
         if (name.isBlank()) return null
         if (asciiPhotoName != name) {
             asciiPhotoName = name
-            asciiPhotoBitmap?.recycle()
             asciiPhotoBitmap = null
         }
         val cached = asciiPhotoBitmap
         if (cached != null) return cached
-        if (!asciiPhotoLoading) {
-            asciiPhotoLoading = true
+        if (asciiPhotoLoadingName != name) {
+            asciiPhotoLoadingName = name
             imgExec.execute {
                 val loaded = try { ImageStore.load(ctx, name) } catch (_: Throwable) { null }
-                asciiPhotoBitmap = loaded
-                asciiPhotoLoading = false
+                if (asciiPhotoName == name) asciiPhotoBitmap = loaded
+                if (asciiPhotoLoadingName == name) asciiPhotoLoadingName = ""
                 onReady?.invoke()
             }
         }
