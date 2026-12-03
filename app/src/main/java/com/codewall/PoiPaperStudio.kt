@@ -151,6 +151,19 @@ fun PoiPaperStudio(prefs:Prefs,onApplyWallpaper:()->Unit,onStopWallpaper:()->Uni
     }
 }
 
+@Composable private fun rememberStudioMotion(durationMillis: Long): Float {
+    var phase by remember(durationMillis) { mutableFloatStateOf(0f) }
+    LaunchedEffect(durationMillis) {
+        val frameMillis = 1000L / 30L
+        while (true) {
+            delay(frameMillis)
+            phase += frameMillis.toFloat() / durationMillis.coerceAtLeast(frameMillis)
+            if (phase >= 1f) phase -= 1f
+        }
+    }
+    return phase
+}
+
 @Composable private fun AmbientStudioBackground() {
     // Static ambient lighting avoids a permanent full-screen animation loop.
     Canvas(Modifier.fillMaxSize()) {
@@ -414,8 +427,7 @@ fun PoiPaperStudio(prefs:Prefs,onApplyWallpaper:()->Unit,onStopWallpaper:()->Uni
 @Composable private fun StudioPhonePreview() {
     var tiltX by rememberSaveable { mutableFloatStateOf(0f) }
     var tiltY by rememberSaveable { mutableFloatStateOf(0f) }
-    val motion=rememberInfiniteTransition(label="phone-wallpaper-motion")
-    val phase by motion.animateFloat(0f,1f,infiniteRepeatable(tween(9000),RepeatMode.Reverse),label="phone-wallpaper-phase")
+    val phase = rememberStudioMotion(9000L)
     val smoothX by animateFloatAsState(tiltX,spring(dampingRatio=.78f,stiffness=260f),label="phone-tilt-x")
     val smoothY by animateFloatAsState(tiltY,spring(dampingRatio=.78f,stiffness=260f),label="phone-tilt-y")
     val background=remember { Brush.linearGradient(listOf(Color(0xFF101A3A),Color(0xFF172D49),Color(0xFF090D1C))) }
@@ -498,8 +510,7 @@ fun PoiPaperStudio(prefs:Prefs,onApplyWallpaper:()->Unit,onStopWallpaper:()->Uni
     var desktop by rememberSaveable { mutableStateOf(true) }
     var tiltX by rememberSaveable { mutableFloatStateOf(0f) }
     var tiltY by rememberSaveable { mutableFloatStateOf(0f) }
-    val motion=rememberInfiniteTransition(label="device-preview-motion")
-    val phase by motion.animateFloat(0f,1f,infiniteRepeatable(tween(10000),RepeatMode.Reverse),label="device-preview-phase")
+    val phase = rememberStudioMotion(10000L)
     val smoothX by animateFloatAsState(tiltX,spring(dampingRatio=.78f,stiffness=260f),label="device-preview-x")
     val smoothY by animateFloatAsState(tiltY,spring(dampingRatio=.78f,stiffness=260f),label="device-preview-y")
     StudioCard {
@@ -703,8 +714,7 @@ fun PoiPaperStudio(prefs:Prefs,onApplyWallpaper:()->Unit,onStopWallpaper:()->Uni
         "Wireframe Terrain" to 18, "Neural Nest / Radar" to 19
     )
     val engine = remember { GenerativeAsciiAndTopologyEngine() }
-    val motion = rememberInfiniteTransition(label = "topology-preview")
-    val time by motion.animateFloat(0f, 120f, infiniteRepeatable(tween(120000), RepeatMode.Restart), label = "topology-time")
+    val time = rememberStudioMotion(120000L) * 120f
     StudioCard {
         Text("GENERATIVE ASCII & TOPOLOGY", color = StudioAccent, fontSize = 10.sp, fontWeight = FontWeight.Bold)
         Text("10 процедурных сцен", color = StudioText, fontSize = 20.sp, fontWeight = FontWeight.Bold)
@@ -1285,8 +1295,7 @@ fun PoiPaperStudio(prefs:Prefs,onApplyWallpaper:()->Unit,onStopWallpaper:()->Uni
     isLock:Boolean,
     progress:Float
 ) {
-    val t=rememberInfiniteTransition(label="pair-phone-scene")
-    val phase by t.animateFloat(0f,1f,infiniteRepeatable(tween(6000),RepeatMode.Reverse),label="pair-phone-phase")
+    val phase = rememberStudioMotion(6000L)
     Column(modifier,verticalArrangement=Arrangement.spacedBy(5.dp),horizontalAlignment=Alignment.CenterHorizontally) {
         Text(title,color=StudioText,fontSize=9.sp,fontWeight=FontWeight.Bold)
         Box(
@@ -1389,8 +1398,7 @@ fun PoiPaperStudio(prefs:Prefs,onApplyWallpaper:()->Unit,onStopWallpaper:()->Uni
                 CrashLog.add(context,"3D-предпросмотр модели",error)
             }
     }
-    val motion=rememberInfiniteTransition(label="model-preview-motion")
-    val time by motion.animateFloat(0f,60f,infiniteRepeatable(tween(60000),RepeatMode.Restart),label="model-preview-time")
+    val time = rememberStudioMotion(60000L) * 60f
     StudioCard {
         Text("3D Model Viewer",color=StudioText,fontSize=17.sp,fontWeight=FontWeight.Bold)
         Text("Настоящий mesh-рендер · вращение и освещение в реальном времени",color=StudioMuted,fontSize=10.sp)
