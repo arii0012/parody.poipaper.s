@@ -101,7 +101,7 @@ fun PoiPaperStudio(prefs:Prefs,onApplyWallpaper:()->Unit,onStopWallpaper:()->Uni
             Spacer(Modifier.height(18.dp))
             Row(verticalAlignment=Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text(when(page){0->"Главная";1->"Персонажи";2->"Фигуры";3->"Фото и стиль";4,11->"Ещё";5->"Парные обои";6->"3D-предпросмотр";7->"Настройки";8->"Виджеты";9->"Профиль";10->"ASCII & Topology";else->"PoiPaper"},color=StudioText,fontSize=24.sp,fontWeight=FontWeight.Bold)
+                    Text(when(page){0->"Главная";1->"Персонажи";2->"Фигуры";3->"Фото и стиль";4,11,12->"Ещё";5->"Парные обои";6->"3D-предпросмотр";7->"Настройки";8->"Виджеты";9->"Профиль";10->"ASCII & Topology";else->"PoiPaper"},color=StudioText,fontSize=24.sp,fontWeight=FontWeight.Bold)
                     Text("PoiPaper 5.0 · Ultimate Studio",color=StudioMuted,fontSize=12.sp)
                 }
                 Button(onClick={haptic.performHapticFeedback(HapticFeedbackType.LongPress);if(running){applying=false;onStopWallpaper()}else{applying=true;onApplyWallpaper()}},enabled=!applying,shape=RoundedCornerShape(15.dp),colors=ButtonDefaults.buttonColors(containerColor=color.copy(.24f))) {
@@ -125,6 +125,7 @@ fun PoiPaperStudio(prefs:Prefs,onApplyWallpaper:()->Unit,onStopWallpaper:()->Uni
                         9 -> StudioProfile(prefs)
                         10 -> StudioTopology(prefs)
                         11 -> StudioMore { destination -> page=destination; query="" }
+                        12 -> StudioDiagnostics()
                     }
                     if(page==0 && compact) {
                         Spacer(Modifier.height(12.dp))
@@ -141,7 +142,7 @@ fun PoiPaperStudio(prefs:Prefs,onApplyWallpaper:()->Unit,onStopWallpaper:()->Uni
             }
         }
         val alignment=when(dock){"Справа"->Alignment.CenterEnd;"Снизу"->Alignment.BottomCenter;else->Alignment.CenterStart}
-        StudioDock(nav,if(page in 5..10 || page==11)4 else page,expanded,if(dock=="Снизу")(maxWidth-16.dp).coerceAtMost(320.dp) else dockWidth,blur,alpha,radius,iconSize,alignment,{expanded=!expanded;haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)},{page=if(it==4)11 else it;expanded=false;query=""})
+        StudioDock(nav,if(page in 5..12)4 else page,expanded,if(dock=="Снизу")(maxWidth-16.dp).coerceAtMost(320.dp) else dockWidth,blur,alpha,radius,iconSize,alignment,{expanded=!expanded;haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)},{page=if(it==4)11 else it;expanded=false;query=""})
     }
     }
 }
@@ -537,7 +538,8 @@ fun PoiPaperStudio(prefs:Prefs,onApplyWallpaper:()->Unit,onStopWallpaper:()->Uni
         Triple("Настройки интерфейса","Положение меню, стекло и размеры",7),
         Triple("Системные виджеты","Часы, музыка, батарея и текст",8),
         Triple("Профиль","Дополнительные функции профиля",9),
-        Triple("ASCII & Topology","Процедурные ASCII- и 3D-сцены",10)
+        Triple("ASCII & Topology","Процедурные ASCII- и 3D-сцены",10),
+        Triple("Диагностика","Журнал ошибок и копирование отчёта",12)
     )
     StudioCard {
         Text("ДОПОЛНИТЕЛЬНЫЕ ИНСТРУМЕНТЫ",color=StudioAccent,fontSize=10.sp,fontWeight=FontWeight.Bold)
@@ -551,6 +553,26 @@ fun PoiPaperStudio(prefs:Prefs,onApplyWallpaper:()->Unit,onStopWallpaper:()->Uni
             }
             Text("›",color=StudioAccent,fontSize=23.sp)
         }
+    }
+}
+
+@Composable private fun StudioDiagnostics() {
+    val context=LocalContext.current
+    var log by remember { mutableStateOf(CrashLog.read(context)) }
+    StudioCard {
+        Text("ДИАГНОСТИКА POIPAPER",color=StudioAccent,fontSize=10.sp,fontWeight=FontWeight.Bold)
+        Text("Журнал ошибок",color=StudioText,fontSize=19.sp,fontWeight=FontWeight.Bold)
+        Text("Если приложение снова закроется, открой этот раздел после перезапуска и скопируй журнал. Он поможет найти точную причину.",color=StudioMuted,fontSize=11.sp,lineHeight=16.sp)
+        Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(onClick={log=CrashLog.read(context)}) { Text("Обновить",color=StudioText,fontSize=10.sp) }
+            OutlinedButton(onClick={
+                val clip=context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                clip.setPrimaryClip(android.content.ClipData.newPlainText("PoiPaper crash log",log.ifBlank { "Журнал пуст" }))
+                android.widget.Toast.makeText(context,"Журнал скопирован",android.widget.Toast.LENGTH_SHORT).show()
+            }) { Text("Копировать",color=StudioText,fontSize=10.sp) }
+            TextButton(onClick={CrashLog.clear(context);log=""}) { Text("Очистить",color=StudioMuted,fontSize=10.sp) }
+        }
+        Text(if(log.isBlank()) "Ошибок пока нет." else log,color=if(log.isBlank())StudioMuted else Color(0xFFFFB8B8),fontSize=9.sp,lineHeight=13.sp)
     }
 }
 
