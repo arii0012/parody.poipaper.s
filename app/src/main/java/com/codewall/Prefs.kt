@@ -85,7 +85,7 @@ class Prefs(ctx: Context, name: String = "cfg") {
     var asciiCols: Int get() = si("asciiCols", 90); set(v) = pi("asciiCols", v)
     var asciiRamp: Int get() = si("asciiRamp", 1); set(v) = pi("asciiRamp", v)
     var asciiMode: Int get() = si("asciiMode", 0); set(v) = pi("asciiMode", v)
-    var asciiShader: Int get() = si("asciiShader", 0).coerceIn(0, 11); set(v) = pi("asciiShader", v.coerceIn(0, 11))
+    var asciiShader: Int get() = si("asciiShader", 0).coerceIn(0, 12); set(v) = pi("asciiShader", v.coerceIn(0, 12))
     var asciiScan: Float get() = sf("asciiScan", 0.5f); set(v) = pf("asciiScan", v)
     var asciiBg: Float get() = sf("asciiBg", 0.08f); set(v) = pf("asciiBg", v)
     var asciiImg: String get() = ss("asciiImg", ""); set(v) = ps("asciiImg", v)
