@@ -1415,12 +1415,16 @@ fun PoiPaperStudio(prefs:Prefs,onApplyWallpaper:()->Unit,onStopWallpaper:()->Uni
     LaunchedEffect(model) {
         modelReady=false
         modelError=""
-        val result=runCatching { withContext(kotlinx.coroutines.Dispatchers.Default) { model.build() } }
-        result.onSuccess { modelReady=true }
-            .onFailure { error ->
-                modelError=error.message ?: "Не удалось подготовить модель"
-                CrashLog.add(context,"3D-предпросмотр модели",error)
-            }
+        try {
+            withContext(kotlinx.coroutines.Dispatchers.Default) { model.build() }
+            modelReady = true
+        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            // Leaving the page cancels preparation normally; do not turn cancellation into a UI error.
+            throw cancelled
+        } catch (error: Throwable) {
+            modelError = error.message ?: "Не удалось подготовить модель"
+            CrashLog.add(context, "3D-предпросмотр модели", error)
+        }
     }
     val time = rememberStudioMotion(60000L) * 60f
     StudioCard {
