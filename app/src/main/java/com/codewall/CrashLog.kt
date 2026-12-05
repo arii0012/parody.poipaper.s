@@ -24,7 +24,7 @@ object CrashLog {
         }
     }
 
-    fun add(ctx: Context, what: String, e: Throwable?) {
+    @Synchronized fun add(ctx: Context, what: String, e: Throwable?) {
         try {
             val stamp = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(Date())
             val sw = StringWriter()
@@ -37,6 +37,6 @@ object CrashLog {
         } catch (x: Throwable) { }
     }
 
-    fun read(ctx: Context): String = try { val f = file(ctx); if (f.exists()) f.readText() else "" } catch (e: Throwable) { "" }
-    fun clear(ctx: Context) { try { file(ctx).delete() } catch (e: Throwable) { } }
+    @Synchronized fun read(ctx: Context): String = try { val f = file(ctx); if (f.exists()) f.readText(Charsets.UTF_8) else "" } catch (e: Throwable) { "" }
+    @Synchronized fun clear(ctx: Context) { try { file(ctx).delete() } catch (e: Throwable) { } }
 }

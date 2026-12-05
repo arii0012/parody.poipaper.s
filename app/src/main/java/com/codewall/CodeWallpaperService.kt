@@ -26,6 +26,7 @@ class CodeWallpaperService : WallpaperService() {
         private val pm = this@CodeWallpaperService.getSystemService(Context.POWER_SERVICE) as PowerManager
         private val km = this@CodeWallpaperService.getSystemService(Context.KEYGUARD_SERVICE) as KeyguardManager
         private val t0 = SystemClock.uptimeMillis()
+        @Volatile private var destroyed = false
         private var visible = false
         private var keyguardWasLocked = false
         private var shownAt = 0L
@@ -106,6 +107,7 @@ class CodeWallpaperService : WallpaperService() {
 
         private val tick = object : Runnable {
             override fun run() {
+                if (destroyed) return
                 val now = SystemClock.uptimeMillis()
                 if (now - lastBat > 15000) { lastBat = now; lowBat = lowBattery() }
                 val real = (now - t0) / 1000f
@@ -132,6 +134,7 @@ class CodeWallpaperService : WallpaperService() {
         }
 
         private fun wake() {
+            if (destroyed) return
             shownAt = SystemClock.uptimeMillis()
             syncSensor()
             if (visible) { h.removeCallbacks(tick); tick.run() }
@@ -148,7 +151,7 @@ class CodeWallpaperService : WallpaperService() {
         override fun onCreate(sh: SurfaceHolder) {
             super.onCreate(sh)
             setTouchEventsEnabled(true)
-            renderer.onReady = { h.post { wake() } }
+            renderer.onReady = { h.post { if (!destroyed) wake() } }
             prefs.sp.registerOnSharedPreferenceChangeListener(this)
             val f = IntentFilter()
             f.addAction(Intent.ACTION_SCREEN_OFF)
@@ -173,6 +176,8 @@ class CodeWallpaperService : WallpaperService() {
             }
         }
         override fun onDestroy() {
+            destroyed = true
+            renderer.onReady = null
             prefs.sp.unregisterOnSharedPreferenceChangeListener(this)
             try { this@CodeWallpaperService.unregisterReceiver(rcv) } catch (e: Exception) { }
             h.removeCallbacks(tick)
@@ -181,6 +186,7 @@ class CodeWallpaperService : WallpaperService() {
             super.onDestroy()
         }
         override fun onSharedPreferenceChanged(sp: SharedPreferences?, key: String?) {
+            if (destroyed) return
             if (key != null && key in Prefs.RELOAD_KEYS) {
                 try {
                     renderer.reload()
@@ -192,6 +198,7 @@ class CodeWallpaperService : WallpaperService() {
             if (visible) wake()
         }
         override fun onVisibilityChanged(v: Boolean) {
+            if (destroyed) return
             visible = v
             h.removeCallbacks(tick)
             if (v) {
@@ -236,6 +243,7 @@ class CodeWallpaperService : WallpaperService() {
         }
 
         private fun draw(t: Float) {
+            if (destroyed) return
             val holder = surfaceHolder
             val c = try { holder.lockHardwareCanvas() } catch (e: Exception) {
                 try { holder.lockCanvas() } catch (e2: Exception) { null }

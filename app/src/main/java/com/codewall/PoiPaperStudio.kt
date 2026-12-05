@@ -46,12 +46,12 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-private val StudioBg = Color(0xFF080B12)
-private val StudioPanel = Color(0xCC151B29)
-private val StudioLine = Color(0x36FFFFFF)
+private val StudioBg = Color(0xFF070A12)
+private val StudioPanel = Color(0xD91A2233)
+private val StudioLine = Color(0x42FFFFFF)
 private val StudioText = Color(0xFFF2F5FF)
-private val StudioMuted = Color(0xFF929CB2)
-private val StudioAccent = Color(0xFF9B8CFF)
+private val StudioMuted = Color(0xFF9AA7BE)
+private val StudioAccent = Color(0xFF8D82FF)
 private data class StudioNav(val title:String,val icon:String,val badge:String="")
 
 @Composable
@@ -93,10 +93,11 @@ fun PoiPaperStudio(prefs:Prefs,onApplyWallpaper:()->Unit,onStopWallpaper:()->Uni
     MaterialTheme(colorScheme=darkColorScheme(primary=StudioAccent,secondary=Color(0xFF53D8C8),background=StudioBg,surface=StudioPanel,onSurface=StudioText)) {
     BoxWithConstraints(Modifier.fillMaxSize().background(StudioBg)) {
         val compact=maxWidth<600.dp
+        val effectiveDock=if(compact && dock!="Снизу") "Снизу" else dock
         AmbientStudioBackground()
-        Column(Modifier.fillMaxSize().padding(start=if(dock=="Слева")if(expanded && !compact)266.dp else 82.dp else 16.dp,end=if(dock=="Справа")if(expanded && !compact)266.dp else 82.dp else 16.dp,top=18.dp,bottom=if(dock=="Снизу")100.dp else 16.dp)) {
+        Column(Modifier.fillMaxSize().padding(start=if(effectiveDock=="Слева")if(expanded)266.dp else 82.dp else 16.dp,end=if(effectiveDock=="Справа")if(expanded)266.dp else 82.dp else 16.dp,top=18.dp,bottom=if(effectiveDock=="Снизу")100.dp else 16.dp)) {
             Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
-                ElectricPoiLogo(Modifier.size(190.dp,48.dp),color)
+                ElectricPoiLogo(Modifier.size(if(compact)126.dp else 190.dp,48.dp),color)
                 Spacer(Modifier.weight(1f))
                 Text(if(running)"● LIVE" else "STUDIO",color=StudioMuted,fontSize=10.sp,modifier=Modifier.clip(CircleShape).background(Color.White.copy(.07f)).padding(10.dp))
             }
@@ -145,8 +146,8 @@ fun PoiPaperStudio(prefs:Prefs,onApplyWallpaper:()->Unit,onStopWallpaper:()->Uni
                 }
             }
         }
-        val alignment=when(dock){"Справа"->Alignment.CenterEnd;"Снизу"->Alignment.BottomCenter;else->Alignment.CenterStart}
-        StudioDock(nav,if(safePage in 5..12)4 else safePage,expanded,if(dock=="Снизу")(maxWidth-16.dp).coerceAtMost(320.dp) else dockWidth,blur,alpha,radius,iconSize,alignment,{expanded=!expanded;haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)},{page=if(it==4)11 else it;expanded=false;query=""})
+        val alignment=when(effectiveDock){"Справа"->Alignment.CenterEnd;"Снизу"->Alignment.BottomCenter;else->Alignment.CenterStart}
+        StudioDock(nav,if(safePage in 5..12)4 else safePage,expanded,if(effectiveDock=="Снизу")(maxWidth-16.dp).coerceAtMost(420.dp) else dockWidth,blur,alpha,radius,iconSize,alignment,{expanded=!expanded;haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)},{page=if(it==4)11 else it;expanded=false;query=""})
     }
     }
 }
