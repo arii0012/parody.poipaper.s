@@ -128,7 +128,11 @@ class Renderer(private val ctx: Context, private val prefs: Prefs) {
         ascii.release()
         asciiPhotoBitmap?.recycle()
         asciiPhotoBitmap = null
-        imgExec.shutdown()
+        imgExec.shutdownNow()
+        synchronized(imgs) {
+            imgs.values.forEach { entry -> entry.bmp?.let { if (!it.isRecycled) it.recycle() }; entry.bmp = null }
+            imgs.clear()
+        }
     }
 
     /** Поворот 3D-модели пальцем (dx, dy в пикселях). */
@@ -859,13 +863,14 @@ class Renderer(private val ctx: Context, private val prefs: Prefs) {
         if (cached != null) return cached
         if (asciiPhotoLoadingName != name) {
             asciiPhotoLoadingName = name
-            imgExec.execute {
+            val accepted = enqueueImage {
                 val loaded = try { ImageStore.load(ctx, name) } catch (_: Throwable) { null }
                 if (!rendererReleased && asciiPhotoName == name) asciiPhotoBitmap = loaded
-                else loaded?.recycle()
+                else loaded?.let { if (!it.isRecycled) it.recycle() }
                 if (asciiPhotoLoadingName == name) asciiPhotoLoadingName = ""
-                onReady?.invoke()
+                if (!rendererReleased) onReady?.invoke()
             }
+            if (!accepted && asciiPhotoLoadingName == name) asciiPhotoLoadingName = ""
         }
         return null
     }
@@ -873,6 +878,18 @@ class Renderer(private val ctx: Context, private val prefs: Prefs) {
     private val imgs = LinkedHashMap<String, ImgEntry>(16, 0.75f, true)
     private val imgExec: java.util.concurrent.ExecutorService = java.util.concurrent.Executors.newSingleThreadExecutor()
     private val imgP = Paint(Paint.FILTER_BITMAP_FLAG)
+
+    /** Rejects work cleanly when the wallpaper engine is already shutting down. */
+    private fun enqueueImage(task: () -> Unit): Boolean {
+        if (rendererReleased) return false
+        return try {
+            imgExec.execute { if (!rendererReleased) task() }
+            true
+        } catch (_: java.util.concurrent.RejectedExecutionException) {
+            false
+        }
+    }
+
     private var artSh: LinearGradient? = null
     private var artKey = 0L
     private val artM = Matrix()
@@ -890,18 +907,28 @@ class Renderer(private val ctx: Context, private val prefs: Prefs) {
         val ent = ImgEntry()
         imgs[key] = ent
         val fit = wd.style; val ex = wd.ex; val c1 = wd.color; val c2 = wd.color2
-        imgExec.execute {
+        val accepted = enqueueImage {
+            var output: Bitmap? = null
             try {
                 val src = ImageStore.load(ctx, file)
                 if (src != null) {
-                    val mask = if (shape.isEmpty()) null else Shapes.shapeBitmap(ctx, shape)
-                    ent.bmp = ImageFx.render(src, 512, fit, ex, mask, c1, c2)
-                    mask?.recycle()
-                    src.recycle()
+                    var mask: Bitmap? = null
+                    try {
+                        mask = if (shape.isEmpty()) null else Shapes.shapeBitmap(ctx, shape)
+                        output = ImageFx.render(src, 512, fit, ex, mask, c1, c2)
+                    } finally {
+                        mask?.let { if (!it.isRecycled) it.recycle() }
+                        if (!src.isRecycled) src.recycle()
+                    }
                 }
-            } catch (t: Throwable) { CrashLog.add(ctx, "Обработка картинки", t) }
-            onReady?.invoke()
+            } catch (t: Throwable) {
+                CrashLog.add(ctx, "Обработка картинки", t)
+            }
+            if (!rendererReleased) ent.bmp = output
+            else output?.let { if (!it.isRecycled) it.recycle() }
+            if (!rendererReleased) onReady?.invoke()
         }
+        if (!accepted) imgs.remove(key)
         return null
     }
 
